@@ -64,9 +64,9 @@ body.embed .top{padding:8px 10px}
 .back{background:none;border:0;color:var(--accent);font-weight:700;font-size:15px;padding:4px 0;display:flex;align-items:center;gap:6px}
 .close{background:var(--panel2);border:0;width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1}
 .sideBody{overflow:auto;padding:4px 12px 16px;-webkit-overflow-scrolling:touch}
-.instGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.instGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .inst{background:var(--panel2);border:2px solid transparent;border-radius:14px;padding:8px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;text-align:center}
-.inst svg{width:64px;height:72px}
+.inst svg{width:84px;height:92px}
 .inst.on{border-color:var(--accent)}
 .tunGroup{color:var(--muted);font-size:12px;font-weight:700;margin:14px 6px 6px;letter-spacing:.2px}
 .tun{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:10px;text-align:left}
@@ -213,27 +213,22 @@ const GUITAR = [
   ['Drop',[['Drop D','D2 A2 D3 G3 B3 E4'],['Double Drop D','D2 A2 D3 G3 B3 D4'],['Drop C#','C#2 G#2 C#3 F#3 A#3 D#4'],['Drop C','C2 G2 C3 F3 A3 D4']]],
   ['Abertas',[['Open G','D2 G2 D3 G3 B3 D4'],['Open D','D2 A2 D3 F#3 A3 D4'],['Open E','E2 B2 E3 G#3 B3 E4'],['DADGAD','D2 A2 D3 G3 A3 D4']]]
 ];
+function to12(def){
+  return def.split(' ').flatMap((n,i)=>{ const p=parseNote(n); return [n, i<4 ? p.letter+p.acc+(p.oct+1) : n]; }).join(' ');
+}
+const G12 = [
+  ['Padrão',[['Padrão',to12('E2 A2 D3 G3 B3 E4')]]],
+  ['Mais graves',[['Meio tom abaixo',to12('Eb2 Ab2 Db3 Gb3 Bb3 Eb4')],['Um tom abaixo',to12('D2 G2 C3 F3 A3 D4')]]],
+  ['Drop',[['Drop D',to12('D2 A2 D3 G3 B3 E4')]]]
+];
 const INSTRUMENTS = {
-  violao:   {name:'Violão',style:'split',kind:'acoustic',wood:'#8a4521',board:'#3a2216',binding:true,minF:60,maxF:1400,groups:GUITAR},
-  guitarra: {name:'Guitarra',style:'inline',kind:'electric',wood:'#e7b36a',board:'#3b2418',grain:.22,minF:60,maxF:1400,groups:GUITAR},
-  violao7:  {name:'Violão 7 cordas',style:'split',kind:'acoustic',wood:'#6b3519',board:'#2f1c12',binding:true,nylon:true,wound:4,minF:55,maxF:1400,groups:[
-    ['7 cordas',[['7ª em Dó (choro)','C2 E2 A2 D3 G3 B3 E4'],['7ª em Si','B1 E2 A2 D3 G3 B3 E4']]]]},
-  baixo4:   {name:'Baixo',style:'inline',kind:'electric',wood:'#2a2a2f',board:'#3b2418',grain:.15,minF:28,maxF:500,groups:[
-    ['4 cordas',[['Padrão','E1 A1 D2 G2'],['Meio tom abaixo','Eb1 Ab1 Db2 Gb2'],['Drop D','D1 A1 D2 G2']]]]},
-  baixo5:   {name:'Baixo 5 cordas',style:'inline',kind:'electric',wood:'#2a2a2f',board:'#3b2418',grain:.15,minF:28,maxF:500,groups:[
-    ['5 cordas',[['Padrão','B0 E1 A1 D2 G2'],['Agudo (EADGC)','E1 A1 D2 G2 C3']]]]},
-  cavaco:   {name:'Cavaquinho',style:'split',kind:'acoustic',wood:'#7d3f1d',board:'#2f1c12',wound:0,minF:200,maxF:1400,groups:[
-    ['Cavaquinho',[['Padrão (Ré Sol Si Ré)','D4 G4 B4 D5'],['Natural (Ré Sol Si Mi)','D4 G4 B4 E5']]]]},
-  ukulele:  {name:'Ukulele',style:'split',kind:'acoustic',wood:'#a8672e',board:'#3a2216',nylon:true,wound:0,minF:120,maxF:1400,groups:[
-    ['Ukulele',[['Padrão (GCEA)','G4 C4 E4 A4'],['Low G','G3 C4 E4 A4'],['Barítono (DGBE)','D3 G3 B3 E4']]]]},
-  viola:    {name:'Viola caipira',style:'split',kind:'acoustic',wood:'#74391a',board:'#2f1c12',binding:true,wound:2,minF:80,maxF:1400,groups:[
-    ['Viola caipira (corda principal de cada par)',[['Cebolão em Mi','B2 E3 G#3 B3 E4'],['Cebolão em Ré','A2 D3 F#3 A3 D4'],['Rio Abaixo','G2 D3 G3 B3 D4']]]]},
-  bandolim: {name:'Bandolim',style:'split',kind:'acoustic',wood:'#6e3217',board:'#2a1a12',binding:true,wound:2,minF:150,maxF:1400,groups:[['Bandolim',[['Padrão (GDAE)','G3 D4 A4 E5']]]]},
-  violino:  {name:'Violino',style:'scroll',kind:'bowed',wood:'#b0541c',board:'#141011',minF:150,maxF:1400,groups:[['Violino',[['Padrão (GDAE)','G3 D4 A4 E5']]]]},
-  violaArco:{name:'Viola de arco',style:'scroll',kind:'bowed',wood:'#9c4518',board:'#141011',minF:100,maxF:1400,groups:[['Viola',[['Padrão (CGDA)','C3 G3 D4 A4']]]]},
-  cello:    {name:'Violoncelo',style:'scroll',kind:'bowed',wood:'#8a3a16',board:'#141011',minF:55,maxF:1000,groups:[['Violoncelo',[['Padrão (CGDA)','C2 G2 D3 A3']]]]},
-  banjo:    {name:'Banjo',style:'split',kind:'acoustic',wood:'#4a2a1a',board:'#24160f',binding:true,wound:1,minF:120,maxF:1400,groups:[['5 cordas',[['Open G','G4 D3 G3 B3 D4']]]]},
-  cromatico:{name:'Cromático',style:'none',minF:28,maxF:1400,groups:[['Qualquer instrumento',[['Cromático','']]]]}
+  violao:  {name:'Violão',style:'split',kind:'acoustic',wood:'#8a4521',board:'#3a2216',binding:true,minF:60,maxF:1400,groups:GUITAR},
+  violao12:{name:'Violão 12 cordas',style:'split',kind:'acoustic',wood:'#7a3a1a',board:'#2f1c12',binding:true,courses12:true,woundIdx:[0,2,4,6],minF:60,maxF:1400,groups:G12},
+  baixo:   {name:'Baixo',style:'inline',kind:'electric',wood:'#2a2a2f',board:'#3b2418',grain:.15,minF:28,maxF:500,groups:[
+    ['4 cordas',[['Padrão','E1 A1 D2 G2'],['Meio tom abaixo','Eb1 Ab1 Db2 Gb2'],['Drop D','D1 A1 D2 G2']]],
+    ['5 cordas',[['Padrão (B grave)','B0 E1 A1 D2 G2'],['Agudo (EADGC)','E1 A1 D2 G2 C3']]]]},
+  ukulele: {name:'Ukulele',style:'split',kind:'acoustic',wood:'#a8672e',board:'#3a2216',nylon:true,wound:0,minF:120,maxF:1400,groups:[
+    ['Ukulele',[['Padrão (GCEA)','G4 C4 E4 A4'],['Low G','G3 C4 E4 A4'],['Barítono (DGBE)','D3 G3 B3 E4']]]]}
 };
 for(const I of Object.values(INSTRUMENTS)) I.tunings = I.groups.flatMap(g=>g[1]);
 
@@ -243,7 +238,8 @@ try{ Object.assign(state, JSON.parse(localStorage.getItem('afinador')||'{}')); }
 const qs=new URLSearchParams(location.search);
 if(qs.get('embed')==='1') document.body.classList.add('embed');
 if(qs.get('inst') && INSTRUMENTS[qs.get('inst')]){ state.inst=qs.get('inst'); state.tuning=0; }
-if(!INSTRUMENTS[state.inst]) state.inst='violao';
+if(!INSTRUMENTS[state.inst]) state.inst = /^baixo/.test(state.inst)?'baixo':'violao';
+if(state.tuning>=INSTRUMENTS[state.inst].tunings.length) state.tuning=0;
 if(qs.get('tuning')) applyTuningParam(qs.get('tuning'));
 if(qs.get('a4') && +qs.get('a4')>=415 && +qs.get('a4')<=466) state.a4=+qs.get('a4');
 function applyTuningParam(t){
@@ -274,10 +270,11 @@ function headSVG(key, notes, mini){
     return `<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="${u}c" cx=".35" cy=".3"><stop offset="0" stop-color="#2e3139"/><stop offset="1" stop-color="#121317"/></radialGradient></defs><circle cx="200" cy="200" r="150" fill="url(#${u}c)" stroke="#2a2d35" stroke-width="6"/><circle cx="200" cy="200" r="138" fill="none" stroke="rgba(30,212,154,.25)" stroke-width="2"/><text id="bigNote" class="bigNote" x="200" y="242" text-anchor="middle">–</text></svg>`;
   }
   const kind=I.kind, NL=170, NR=230, NUT=362, BOT=505;
-  const nutX=i=>NL+6+(i+0.5)*(NR-NL-12)/n;
+  const c12=I.courses12 && n===12;
+  const nutX=i=> c12 ? NL+6+(Math.floor(i/2)+0.5)*(NR-NL-12)/6+(i%2?2.6:-2.6) : NL+6+(i+0.5)*(NR-NL-12)/n;
   const bass=I.minF<50;
-  const thick=i=>n>1?(bass?4.6:3.1)-((bass?2.2:2)*i/(n-1)):2;
-  const wound=i=> bass || (kind==='acoustic'&&I.wound!==0 ? i<(I.wound??Math.ceil(n*0.6)) : kind==='electric' ? i<3 : kind==='bowed' ? i<n-1 : false);
+  const thick=i=> c12 ? Math.max(0.9,(3.1-2*Math.floor(i/2)/5)-(i%2&&i<8?1.4:0)) : n>1?(bass?4.6:3.1)-((bass?2.2:2)*i/(n-1)):2;
+  const wound=i=> I.woundIdx ? I.woundIdx.includes(i) : bass || (kind==='acoustic'&&I.wound!==0 ? i<(I.wound??Math.ceil(n*0.6)) : kind==='electric' ? i<3 : kind==='bowed' ? i<n-1 : false);
   const strCol = kind==='acoustic' ? '#caa266' : kind==='bowed' ? '#b9b2a6' : '#c9ccd2';
   const plainCol = I.nylon ? '#efe9dc' : '#e4e6ea';
   let pegs=[], T, hp, inner='';
@@ -299,7 +296,7 @@ function headSVG(key, notes, mini){
     for(let s=0;s<R;s++){ const y=NUT-74-s*step-step/2; pegs.push({i:n-1-s,px:214,py:y,side:'R',kx:290,edge:250,bx:360,by:y}); }
   } else {
     const L=Math.ceil(n/2), R=n-L, slots=Math.max(L,R), top=96;
-    const step=Math.min(76,(NUT-62-top)/Math.max(1,slots-1));
+    const step=Math.min(76,(NUT-62-top+(slots>4?40:0))/Math.max(1,slots-1));
     T=NUT-62-(slots-1)*step-58;
     hp=`M${NL},${NUT} C150,336 124,324 124,286 L122,${T+40} Q123,${T+6} 160,${T+3} Q200,${T-16} 240,${T+3} Q277,${T+6} 278,${T+40} L276,286 C276,324 250,336 ${NR},${NUT} Z`;
     for(let s=0;s<L;s++){ const y=NUT-62-s*step; pegs.push({i:s,px:150,py:y,side:'L',kx:88,edge:124,bx:38,by:y}); }
@@ -413,12 +410,15 @@ function headSVG(key, notes, mini){
   }
   /* ---------- botões ---------- */
   let bt='';
+  const ys=[...new Set(pegs.filter(q=>q.side==='L').map(q=>q.by))].sort((a,b)=>a-b);
+  const gap= ys.length>1 ? ys[1]-ys[0] : 80;
+  const br=Math.min(27, gap/2-3), fs=Math.round(br*0.78);
   for(const p of pegs){
     const s=notes[p.i], L=p.side==='L';
     const k1 = L ? p.kx-(kind==='bowed'?21:15) : p.kx+(kind==='bowed'?21:15);
-    const b1 = L ? p.bx+28 : p.bx-28;
+    const b1 = L ? p.bx+br+1 : p.bx-br-1;
     if(Math.abs(k1-b1)>6) bt+=`<line x1="${b1}" y1="${p.by}" x2="${k1}" y2="${p.py}" stroke="#3a3e48" stroke-width="2" stroke-dasharray="3 4"/>`;
-    bt+=`<g class="sbtn" data-i="${p.i}" role="button" aria-label="Corda ${n-p.i}: ${esc(fmt(s))}${s.oct}"><circle class="b" cx="${p.bx}" cy="${p.by}" r="27"/><text x="${p.bx}" y="${p.by+7}" text-anchor="middle">${esc(fmt(s))}<tspan dx="1" dy="2">${s.oct}</tspan></text></g>`;
+    bt+=`<g class="sbtn" data-i="${p.i}" role="button" aria-label="Corda ${n-p.i}: ${esc(fmt(s))}${s.oct}"><circle class="b" cx="${p.bx}" cy="${p.by}" r="${br}"/><text x="${p.bx}" y="${p.by+fs*.34}" text-anchor="middle" style="font-size:${fs}px">${esc(fmt(s))}<tspan dx="1" dy="2">${s.oct}</tspan></text></g>`;
   }
   const vt=T-14;
   return `<svg viewBox="0 ${vt} 400 ${BOT-vt}" preserveAspectRatio="xMidYMid meet">${defs}${neck}${nut}<g${sh}>${back}${head}${face}</g>${str}${bt}</svg>`;
@@ -484,8 +484,9 @@ stage.addEventListener('click',e=>{
   if(ctx) playRef();
 });
 function highlight(i){
-  stage.querySelectorAll('.sbtn').forEach(b=>{ const j=+b.dataset.i; b.classList.toggle('active',j===i); b.classList.toggle('done',!!tuned[j]); });
-  stage.querySelectorAll('.str').forEach(s=>s.classList.toggle('active',+s.dataset.i===i));
+  const same = j => j===i || (i>=0 && state.auto && strings[j] && strings[i] && strings[j].midi===strings[i].midi);
+  stage.querySelectorAll('.sbtn').forEach(b=>{ const j=+b.dataset.i; b.classList.toggle('active',same(j)); b.classList.toggle('done',!!tuned[j]); });
+  stage.querySelectorAll('.str').forEach(s=>s.classList.toggle('active',same(+s.dataset.i)));
 }
 function setAuto(a){ state.auto=a; save(); $('#autoSw').classList.toggle('on',a); highlight(a?currentIdx:state.sel); idle(); }
 $('#autoSw').onclick=()=>setAuto(!state.auto);
@@ -631,7 +632,11 @@ function render(f,now){
   const big=$('#bigNote'); if(big) big.textContent=fmt(target)+target.oct;
   if(idx>=0 && Math.abs(c)<=4){
     if(!inTuneSince) inTuneSince=now;
-    else if(now-inTuneSince>600 && !tuned[idx]){ tuned[idx]=true; highlight(state.auto?idx:state.sel); }
+    else if(now-inTuneSince>600 && !tuned[idx]){
+      tuned[idx]=true;
+      if(state.auto) strings.forEach((q,j)=>{ if(q.midi===strings[idx].midi) tuned[j]=true; });
+      highlight(state.auto?idx:state.sel);
+    }
   } else inTuneSince=0;
 }
 function idle(){

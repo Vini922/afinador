@@ -1,7 +1,7 @@
 // Service worker do Afinador.
 // Página: rede primeiro (pega atualizações), cache como reserva (offline).
 // Demais arquivos: cache primeiro.
-const CACHE = 'afinador-v3';
+const CACHE = 'afinador-v4';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

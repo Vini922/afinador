@@ -1,6 +1,6 @@
 # Afinador
 
-Afinador para instrumentos de corda: violão, guitarra, violão 7 cordas, baixo (4 e 5), cavaquinho, ukulele, viola caipira, bandolim, violino, viola de arco, violoncelo, banjo e modo cromático.
+Afinador para violão, violão 12 cordas, baixo (4 e 5 cordas) e ukulele.
 
 Funciona offline como app instalado (PWA) no iPhone, iPad e Mac.
 
@@ -12,7 +12,7 @@ Parâmetros de URL:
 
 | Parâmetro | Exemplo | Efeito |
 |---|---|---|
-| `inst` | `violao`, `guitarra`, `violao7`, `baixo4`, `baixo5`, `cavaco`, `ukulele`, `viola`, `bandolim`, `violino`, `violaArco`, `cello`, `banjo`, `cromatico` | Instrumento inicial |
+| `inst` | `violao`, `violao12`, `baixo`, `ukulele` | Instrumento inicial |
 | `tuning` | `Drop D` ou `3` | Afinação (nome ou índice) |
 | `a4` | `440` | Referência do Lá (415–466) |
 | `embed` | `1` | Esconde o logotipo (modo compacto) |
