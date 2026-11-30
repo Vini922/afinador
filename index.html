@@ -1,189 +1,213 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0F172A">
+<title>Afinador · Assado & Música</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="logo-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Afinador">
-<meta name="theme-color" content="#141519">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<title>Afinador</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="brand.css">
+<script>try{var t=JSON.parse(localStorage.getItem('afinador')||'{}').theme;if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
-:root{
-  --bg:#141519; --panel:#1d1f25; --panel2:#2a2d35; --line:#353943;
-  --text:#f2f3f5; --muted:#9aa0ab; --accent:#1ed49a; --accent-d:#14a678;
-  --warn:#ff9f43; --bad:#ff6b6b;
-}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-  font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  -webkit-user-select:none;user-select:none;overscroll-behavior:none}
+:root[data-theme="dark"]{--am-card2:#1E293B;--am-grid:rgba(148,163,184,.06);--am-tint:rgba(245,158,11,.15);--am-oktint:rgba(16,185,129,.15)}
+:root[data-theme="light"]{--am-card2:#F1F5F9;--am-grid:rgba(15,23,42,.05);--am-tint:rgba(245,158,11,.18);--am-oktint:rgba(16,185,129,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;background:var(--am-bg);color:var(--am-text);font-family:var(--am-font)}
 button{font:inherit;color:inherit;cursor:pointer}
-#app{height:100%;min-height:100%;container-type:inline-size;display:flex;flex-direction:column;
+[hidden]{display:none!important}
+#app{height:100%;min-height:100%;container:app / inline-size;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 
-/* ---------- topo ---------- */
-.top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;letter-spacing:-.3px;margin-right:auto}
-.brand span{color:var(--accent)}
-body.embed .brand{display:none}
-body.embed .top{padding:8px 10px}
-.instBtn{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:600;max-width:100%}
-.instBtn small{color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.instBtn::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px);margin-left:4px;flex:none}
-.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.switch{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;background:none;border:0;padding:4px}
-.switch i{width:42px;height:24px;border-radius:12px;background:var(--panel2);position:relative;transition:background .2s;flex:none}
-.switch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
-.switch.on i{background:var(--accent)} .switch.on i::after{transform:translateX(18px)}
-.chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600;white-space:nowrap}
-.chip.on{border-color:var(--accent);color:var(--accent)}
-.stepper{display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
-.stepper button{background:var(--panel2);border:0;width:28px;height:28px;border-radius:7px;font-size:16px}
-.stepper b{min-width:58px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+/* ---------- cabeçalho ---------- */
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--am-border)}
+.brandBox{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brandBox img{width:36px;height:36px;flex:none}
+.brand-word{font-size:13px;line-height:1.2}
+.brand-tag{-webkit-text-fill-color:var(--am-accent-text);color:var(--am-accent-text)}
+.title{font-size:20px;line-height:1.1;color:var(--am-text)}
+.topRight{display:flex;align-items:center;gap:10px}
+.iconBtn{width:44px;height:44px;border-radius:var(--am-radius-sm);border:1px solid var(--am-border);background:var(--am-card);font-size:18px;display:flex;align-items:center;justify-content:center}
+body.embed .top{display:none}
 
 /* ---------- layout ---------- */
 .layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
-.main{display:flex;flex-direction:column;min-height:0;
-  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
-  background-size:28px 28px}
+.main{container:main / inline-size;display:flex;flex-direction:column;gap:12px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 14px;
+  background-image:linear-gradient(var(--am-grid) 1px,transparent 1px),linear-gradient(90deg,var(--am-grid) 1px,transparent 1px);background-size:28px 28px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips .am-chip{min-height:36px;padding:8px 12px;font-size:13px}
+.am-chip.is-on{font-weight:700}
+.stepper{display:inline-flex;align-items:center;gap:2px;padding:0 4px;min-height:36px;border-radius:12px;background:rgba(148,163,184,.15)}
+.stepper button{border:0;background:none;width:30px;height:32px;border-radius:8px;font-size:17px;color:var(--am-muted)}
+.stepper button:active{background:rgba(148,163,184,.2)}
+.stepper b{font:600 12px var(--am-mono);color:var(--am-muted);min-width:64px;text-align:center}
+.sw{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:4px 2px;font:700 12px var(--am-font);color:var(--am-muted);min-height:36px}
+.sw i{width:40px;height:24px;border-radius:12px;background:var(--am-card2);position:relative;flex:none;border:1px solid var(--am-border);transition:background .2s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw[aria-pressed="true"]{color:var(--am-accent-text)}
+.sw[aria-pressed="true"] i{background:var(--am-amber-400);border-color:var(--am-amber-400)}
+.sw[aria-pressed="true"] i::after{transform:translateX(16px)}
 
 /* ---------- painel lateral / folha ---------- */
-.side{background:var(--panel);display:flex;flex-direction:column;min-height:0;
-  position:fixed;left:0;right:0;bottom:0;max-height:82%;z-index:20;border-radius:18px 18px 0 0;
-  transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -10px 40px rgba(0,0,0,.5);
-  padding-bottom:env(safe-area-inset-bottom)}
+.side{display:flex;flex-direction:column;min-height:0;border-radius:20px 20px 0 0;
+  position:fixed;left:0;right:0;bottom:0;max-height:82%;z-index:20;transform:translateY(105%);transition:transform .25s ease;
+  box-shadow:0 -10px 40px rgba(0,0,0,.45);padding-bottom:env(safe-area-inset-bottom)}
 .side.open{transform:none}
-.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:19;opacity:0;pointer-events:none;transition:opacity .25s}
+.backdrop{position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:19;opacity:0;pointer-events:none;transition:opacity .25s}
 .backdrop.open{opacity:1;pointer-events:auto}
-.sideHead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
-.sideHead b{font-size:16px}
-.back{background:none;border:0;color:var(--accent);font-weight:700;font-size:15px;padding:4px 0;display:flex;align-items:center;gap:6px}
-.close{background:var(--panel2);border:0;width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1}
+.sideHead{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 6px}
+.sideHead b{font:800 20px var(--am-serif)}
+.close{border:0;background:rgba(148,163,184,.15);width:36px;height:36px;border-radius:50%;font-size:18px;color:var(--am-muted)}
 .sideBody{overflow:auto;padding:4px 12px 16px;-webkit-overflow-scrolling:touch}
-.instGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-.inst{background:var(--panel2);border:2px solid transparent;border-radius:14px;padding:8px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;text-align:center}
-.inst svg{width:84px;height:92px}
-.inst.on{border-color:var(--accent)}
-.tunGroup{color:var(--muted);font-size:12px;font-weight:700;margin:14px 6px 6px;letter-spacing:.2px}
-.tun{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:10px;text-align:left}
-.tun span{font-weight:600}
-.tun small{color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.tun.on{background:var(--panel2)} .tun.on span{color:var(--accent)}
+.instGrid{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.inst{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px 10px;border-radius:var(--am-radius);border:1px solid var(--am-border);background:var(--am-card2);font:600 12px var(--am-font);color:var(--am-text)}
+.inst svg{width:76px;height:84px}
+.inst.on{border-color:var(--am-amber-400);background:var(--am-tint);color:var(--am-accent-text)}
+.tunGroup{color:var(--am-muted);font:700 11px var(--am-font);text-transform:uppercase;letter-spacing:.06em;margin:14px 8px 6px}
+.tun{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;border-radius:var(--am-radius-sm);padding:10px;text-align:left;color:var(--am-text)}
+.tun span{font-weight:600;font-size:14px;white-space:nowrap}
+.tun small{font:500 10.5px var(--am-mono);letter-spacing:-.02em;color:var(--am-muted);white-space:nowrap}
+.tun.on{background:var(--am-tint)} .tun.on span{color:var(--am-accent-text)}
 
-/* ---------- medidor ---------- */
-.tuner{padding:14px 18px 4px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
-.meter{position:relative;width:100%;max-width:620px;height:84px}
-.scale{position:absolute;left:5%;right:5%;top:50%;height:26px;transform:translateY(-50%);
-  background:
-    linear-gradient(90deg,transparent calc(50% - 1px),var(--accent) calc(50% - 1px),var(--accent) calc(50% + 1px),transparent calc(50% + 1px)),
-    repeating-linear-gradient(90deg,#4a4f5a 0 2px,transparent 2px 10%);
-  background-size:100% 100%,100% 100%;
-  -webkit-mask:linear-gradient(#000,#000);opacity:.9}
-.scale::before{content:"";position:absolute;left:45%;right:45%;top:-6px;bottom:-6px;background:rgba(30,212,154,.14);border-radius:6px}
-.lbl{position:absolute;bottom:0;font-size:11px;color:#7d8390;transform:translateX(-50%)}
-.bubble{position:absolute;top:50%;left:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
-  background:var(--panel2);border:3px solid #4a4f5a;display:flex;align-items:center;justify-content:center;
-  font-size:26px;font-weight:800;transition:left .09s linear,background .15s,border-color .15s;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.bubble sub{font-size:12px;color:var(--muted);font-weight:600;margin-left:1px;vertical-align:baseline}
-.bubble.idle{opacity:.55}
-.in-tune .bubble{background:var(--accent);border-color:var(--accent);color:#06261b}
-.in-tune .bubble sub{color:#0b4a35}
-.flat .bubble,.sharp .bubble{border-color:var(--warn)}
-.status{display:flex;gap:14px;align-items:baseline;justify-content:center;flex-wrap:wrap;min-height:22px;text-align:center}
-#hint{font-weight:700;font-size:16px}
-.in-tune #hint{color:var(--accent)} .flat #hint,.sharp #hint{color:var(--warn)}
-#cents,#freq{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.startWrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(20,21,25,.82);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);padding:10px;text-align:center}
-.startWrap.hidden{display:none}
-.pill{background:var(--accent);color:#06261b;border:0;border-radius:999px;padding:13px 30px;font-size:17px;font-weight:800}
-#startMsg{color:var(--muted);font-size:12px;max-width:420px}
-#startMsg.err{color:var(--bad)}
+/* ---------- cartão do medidor ---------- */
+.work{display:flex;flex-direction:column;gap:12px;flex:1 0 auto}
+.tunerCard{position:relative;text-align:center;padding:14px 12px 12px;display:flex;flex-direction:column;align-items:center}
+#gauge{width:100%;max-width:300px;height:auto;display:block;margin-top:4px}
+.gTick{stroke:var(--am-muted);stroke-width:2;stroke-linecap:round}
+.gZone{stroke:var(--am-ok)}
+#needle{transform-origin:120px 118px;transform:rotate(0deg)}
+#needle.idle{opacity:.35}
+#needle.flat{stroke:var(--am-flat)} #needle.sharp{stroke:var(--am-sharp)}
+.hub{fill:var(--am-amber-400)}
+#note{font-size:clamp(60px,15vw,104px);margin-top:-14px;transition:color .15s}
+#note sub{font:600 .34em var(--am-font);color:var(--am-muted);vertical-align:baseline;margin-left:2px}
+#note.idle{color:var(--am-muted);opacity:.6}
+#status{min-height:20px;margin-top:2px}
+#status b{font-family:var(--am-font);font-weight:800}
+.startWrap{position:absolute;inset:0;border-radius:var(--am-radius);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;
+  background:color-mix(in srgb,var(--am-card) 86%,transparent);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.startWrap .am-btn{min-height:52px;padding:0 26px;font-size:16px}
+  .startWrap.hidden{display:none}
+#startMsg{font-size:12px;color:var(--am-muted);max-width:340px}
+#startMsg.err{color:var(--am-sharp)}
 
-/* ---------- palco (braço do instrumento) ---------- */
-.stage{flex:1;min-height:230px;display:flex;align-items:center;justify-content:center;padding:6px 10px 10px}
+/* ---------- braço do instrumento ---------- */
+.stage{flex:1 0 auto;height:clamp(280px,46vh,620px);display:flex;align-items:center;justify-content:center}
 .stage svg{width:100%;height:100%;max-width:560px;overflow:visible}
 .sbtn{cursor:pointer}
-.sbtn circle.b{fill:#2a2d35;stroke:#2a2d35;stroke-width:3;transition:fill .15s,stroke .15s}
-.sbtn text{fill:#f2f3f5;font-weight:800;font-size:21px;pointer-events:none}
-.sbtn text tspan{font-size:11px;fill:#9aa0ab;font-weight:600}
-.sbtn.active circle.b{stroke:var(--accent)}
-.sbtn.done circle.b{fill:var(--accent-d);stroke:var(--accent-d)}
-.sbtn.done.active circle.b{stroke:var(--accent)}
-.sbtn.done text tspan{fill:#d9fff1}
+.sbtn circle.b{fill:var(--am-card);stroke:var(--am-border);stroke-width:2;transition:fill .15s,stroke .15s}
+.sbtn text{fill:var(--am-text);font-family:var(--am-font);font-weight:800;pointer-events:none}
+.sbtn text tspan{font-size:.55em;fill:var(--am-muted);font-weight:600}
+.sbtn.active circle.b{stroke:var(--am-amber-400);stroke-width:3;fill:var(--am-tint)}
+.sbtn.active text{fill:var(--am-accent-text)}
+.sbtn.done circle.b{stroke:var(--am-ok);fill:var(--am-oktint)}
+.sbtn.done text,.sbtn.done text tspan{fill:var(--am-ok)}
+.sbtn.done.active circle.b{stroke:var(--am-amber-400)}
+.lead{stroke:var(--am-border)}
 .str{transition:stroke .15s}
-.str.active{stroke:var(--accent)!important}
-.bigNote{font-size:120px;font-weight:800;fill:#f2f3f5}
+.str.active{stroke:var(--am-amber-400)!important}
 
-.foot{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px 12px}
-.meterLvl{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
-.meterLvl i{display:block;width:70px;height:5px;border-radius:3px;background:var(--panel2);overflow:hidden;position:relative}
-.meterLvl i b{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .08s}
+.foot{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.foot .am-chip{min-height:40px;padding:8px 14px;font-size:13px}
+.lvl{display:flex;align-items:center;gap:6px;font:600 11px var(--am-mono);color:var(--am-muted)}
+.lvl i{display:block;width:64px;height:5px;border-radius:3px;background:var(--am-track);overflow:hidden;position:relative}
+.lvl i b{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--am-amber-400);transition:width .08s}
+.topRight .am-link{display:none}
+.backBottom{display:block;text-align:center;font-size:13px;padding:4px}
 
-/* ---------- largura ampla: painel fixo à esquerda ---------- */
-@container (min-width: 860px){
+/* ---------- larguras ---------- */
+@container app (min-width: 860px){
   .layout{grid-template-columns:300px minmax(0,1fr)}
-  .side{position:static;transform:none;max-height:none;border-radius:0;box-shadow:none;border-right:1px solid var(--line);z-index:auto;padding-bottom:0}
-  .close,.backdrop,.instBtn{display:none!important}
-  .tuner{padding-top:22px}
+  .side{position:static;transform:none;max-height:none;border-radius:0;border-width:0 1px 0 0;box-shadow:none;z-index:auto;padding-bottom:0}
+  .close,.backdrop,#instChips{display:none!important}
+  .instGrid{display:grid}
+  .topRight .am-link:not([hidden]){display:inline}
+  .backBottom{display:none!important}
+
+  .sideHead{padding-top:18px}
 }
-@container (max-width: 420px){
-  .top{gap:8px;padding:8px 10px}
-  .stepper b{min-width:48px}
-  .chip{padding:6px 9px}
-  .meter{height:72px} .bubble{width:56px;height:56px;margin:-28px 0 0 -28px;font-size:22px}
+@container main (min-width: 640px){
+  .stage{height:clamp(320px,calc(100dvh - 250px),700px)}
+  .work{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);align-items:center;gap:20px}
+  .tunerCard{align-self:center}
 }
-@media (max-height:520px){ .stage{min-height:180px} .tuner{padding-top:6px} }
+@container app (max-width: 400px){
+  .top{padding:10px 12px}
+  .brand-word{font-size:11px}
+  .title{font-size:17px}
+  .chips .am-chip{padding:7px 10px}
+}
+@media (max-height:600px){ .stage{min-height:200px} #note{font-size:56px} }
 </style>
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand">
-      <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C9 2 4 6 4 12c0 7 6 14 12 18 6-4 12-11 12-18 0-6-5-10-12-10z" fill="#1ed49a"/><path d="M11 13h10M16 8v14" stroke="#06261b" stroke-width="2.4" stroke-linecap="round"/></svg>
-      <div>Afina<span>dor</span></div>
-    </div>
-    <button class="instBtn" id="instBtn"><span id="instBtnName"></span><small id="instBtnTun"></small></button>
-    <div class="tools">
-      <button class="switch on" id="autoSw" aria-label="Detecção automática da corda"><i></i>AUTO</button>
-      <div class="stepper" title="Frequência de referência do Lá (A4)">
-        <button id="a4Minus" aria-label="Diminuir A4">−</button><b id="a4Val">A4 440</b><button id="a4Plus" aria-label="Aumentar A4">+</button>
+    <div class="brandBox">
+      <img class="brand-mark" src="afinador-mark.svg" alt="">
+      <div>
+        <div class="brand-word">Assado &amp; Música <span class="brand-tag">· Afinador</span></div>
+        <div class="brand-serif title">Afine antes de tocar</div>
       </div>
-      <button class="chip" id="notBtn" title="Notação">C D E</button>
+    </div>
+    <div class="topRight">
+      <a class="am-link" id="backTop" href="#" hidden>← CifraPalco</a>
+      <button class="iconBtn" id="themeBtn" aria-label="Alternar tema claro/escuro">☀︎</button>
     </div>
   </header>
 
   <div class="layout">
-    <aside class="side" id="side" aria-label="Instrumentos e afinações">
-      <div class="sideHead" id="sideHead"></div>
+    <aside class="side am-card" id="side" aria-label="Instrumentos e afinações">
+      <div class="sideHead"><b>Afinações</b><button class="close" id="closeSide" aria-label="Fechar">×</button></div>
       <div class="sideBody" id="sideBody"></div>
     </aside>
 
     <section class="main" id="main">
-      <div class="tuner">
-        <div class="meter">
-          <div class="scale"></div>
-          <span class="lbl" style="left:5%">−50</span>
-          <span class="lbl" style="left:27.5%">−25</span>
-          <span class="lbl" style="left:72.5%">+25</span>
-          <span class="lbl" style="left:95%">+50</span>
-          <div class="bubble idle" id="bubble">–</div>
-        </div>
-        <div class="status"><span id="hint">Toque uma corda</span><span id="cents"></span><span id="freq"></span></div>
-        <div class="startWrap" id="startWrap">
-          <button class="pill" id="btnStart">Tocar para afinar</button>
-          <div id="startMsg">O microfone é usado só neste aparelho. Nada é gravado.</div>
+      <div class="chips" id="instChips" role="group" aria-label="Instrumento"></div>
+      <div class="chips">
+        <button class="am-chip is-on" id="tunChip">🎸 Padrão</button>
+        <button class="sw" id="autoSw" aria-pressed="true"><i></i>AUTO</button>
+        <div class="stepper" title="Frequência de referência do Lá (A4)">
+          <button id="a4Minus" aria-label="Diminuir A4">−</button><b id="a4Val">A4 440 Hz</b><button id="a4Plus" aria-label="Aumentar A4">+</button>
         </div>
       </div>
-      <div class="stage" id="stage"></div>
+
+      <div class="work">
+        <section class="am-card tunerCard" id="card">
+          <div class="am-hz" id="target">Afinação Padrão</div>
+          <svg id="gauge" viewBox="0 0 240 132" aria-hidden="true">
+            <path d="M20 118 A100 100 0 0 1 220 118" class="am-track" fill="none" stroke-width="10" stroke-linecap="round"/>
+            <path id="zone" class="gZone" fill="none" stroke-width="10" stroke-linecap="round"/>
+            <g id="ticks"></g>
+            <line id="needle" class="am-needle idle" x1="120" y1="118" x2="120" y2="30"/>
+            <circle class="hub" cx="120" cy="118" r="7"/>
+          </svg>
+          <div class="am-note idle" id="note">–</div>
+          <div class="am-hz" id="status">Toque uma corda</div>
+          <div class="startWrap" id="startWrap">
+            <button class="am-btn" id="btnStart">🎤 Ouvir o instrumento</button>
+            <div id="startMsg">O microfone é usado só neste aparelho. Nada é gravado.</div>
+          </div>
+        </section>
+        <div class="stage" id="stage"></div>
+      </div>
+
       <div class="foot">
-        <button class="chip" id="btnRef">♪ Ouvir corda</button>
-        <button class="chip" id="btnReset">↺ Limpar marcações</button>
-        <span class="meterLvl">Sinal <i><b id="lvl"></b></i></span>
+        <button class="am-chip" id="btnRef">♪ Ouvir corda</button>
+        <button class="am-chip" id="btnReset">↺ Limpar</button>
+        <button class="am-chip" id="notBtn" title="Notação">C D E</button>
+        <span class="lvl">Sinal <i><b id="lvl"></b></i></span>
       </div>
+      <a class="am-link backBottom" id="backBottom" href="#" hidden>← Voltar ao CifraPalco</a>
     </section>
   </div>
   <div class="backdrop" id="backdrop"></div>
@@ -222,18 +246,18 @@ const G12 = [
   ['Drop',[['Drop D',to12('D2 A2 D3 G3 B3 E4')]]]
 ];
 const INSTRUMENTS = {
-  violao:  {name:'Violão',style:'split',kind:'acoustic',wood:'#8a4521',board:'#3a2216',binding:true,minF:60,maxF:1400,groups:GUITAR},
-  violao12:{name:'Violão 12 cordas',style:'split',kind:'acoustic',wood:'#7a3a1a',board:'#2f1c12',binding:true,courses12:true,woundIdx:[0,2,4,6],minF:60,maxF:1400,groups:G12},
-  baixo:   {name:'Baixo',style:'inline',kind:'electric',wood:'#2a2a2f',board:'#3b2418',grain:.15,minF:28,maxF:500,groups:[
+  violao:  {name:'Violão',short:'Violão',style:'split',kind:'acoustic',wood:'#8a4521',board:'#3a2216',binding:true,minF:60,maxF:1400,groups:GUITAR},
+  violao12:{name:'Violão 12 cordas',short:'Violão 12',style:'split',kind:'acoustic',wood:'#7a3a1a',board:'#2f1c12',binding:true,courses12:true,woundIdx:[0,2,4,6],minF:60,maxF:1400,groups:G12},
+  baixo:   {name:'Baixo',short:'Baixo',style:'inline',kind:'electric',wood:'#2a2a2f',board:'#3b2418',grain:.15,minF:28,maxF:500,groups:[
     ['4 cordas',[['Padrão','E1 A1 D2 G2'],['Meio tom abaixo','Eb1 Ab1 Db2 Gb2'],['Drop D','D1 A1 D2 G2']]],
     ['5 cordas',[['Padrão (B grave)','B0 E1 A1 D2 G2'],['Agudo (EADGC)','E1 A1 D2 G2 C3']]]]},
-  ukulele: {name:'Ukulele',style:'split',kind:'acoustic',wood:'#a8672e',board:'#3a2216',nylon:true,wound:0,minF:120,maxF:1400,groups:[
+  ukulele: {name:'Ukulele',short:'Ukulele',style:'split',kind:'acoustic',wood:'#a8672e',board:'#3a2216',nylon:true,wound:0,minF:120,maxF:1400,groups:[
     ['Ukulele',[['Padrão (GCEA)','G4 C4 E4 A4'],['Low G','G3 C4 E4 A4'],['Barítono (DGBE)','D3 G3 B3 E4']]]]}
 };
 for(const I of Object.values(INSTRUMENTS)) I.tunings = I.groups.flatMap(g=>g[1]);
 
 /* ---------- Estado ---------- */
-const state={inst:'violao',tuning:0,a4:440,auto:true,sel:0,notation:'abc'};
+const state={inst:'violao',tuning:0,a4:440,auto:true,sel:0,notation:'abc',theme:'dark'};
 try{ Object.assign(state, JSON.parse(localStorage.getItem('afinador')||'{}')); }catch(e){}
 const qs=new URLSearchParams(location.search);
 if(qs.get('embed')==='1') document.body.classList.add('embed');
@@ -417,44 +441,41 @@ function headSVG(key, notes, mini){
     const s=notes[p.i], L=p.side==='L';
     const k1 = L ? p.kx-(kind==='bowed'?21:15) : p.kx+(kind==='bowed'?21:15);
     const b1 = L ? p.bx+br+1 : p.bx-br-1;
-    if(Math.abs(k1-b1)>6) bt+=`<line x1="${b1}" y1="${p.by}" x2="${k1}" y2="${p.py}" stroke="#3a3e48" stroke-width="2" stroke-dasharray="3 4"/>`;
+    if(Math.abs(k1-b1)>6) bt+=`<line x1="${b1}" y1="${p.by}" x2="${k1}" y2="${p.py}" class="lead" stroke-width="2" stroke-dasharray="3 4"/>`;
     bt+=`<g class="sbtn" data-i="${p.i}" role="button" aria-label="Corda ${n-p.i}: ${esc(fmt(s))}${s.oct}"><circle class="b" cx="${p.bx}" cy="${p.by}" r="${br}"/><text x="${p.bx}" y="${p.by+fs*.34}" text-anchor="middle" style="font-size:${fs}px">${esc(fmt(s))}<tspan dx="1" dy="2">${s.oct}</tspan></text></g>`;
   }
   const vt=T-14;
   return `<svg viewBox="0 ${vt} 400 ${BOT-vt}" preserveAspectRatio="xMidYMid meet">${defs}${neck}${nut}<g${sh}>${back}${head}${face}</g>${str}${bt}</svg>`;
 }
 
-/* ---------- Painel de instrumentos / afinações ---------- */
-let sideView='tunings';
+/* ---------- Instrumentos e afinações ---------- */
 const side=$('#side'), backdrop=$('#backdrop');
-function openSide(v){ sideView=v||sideView; renderSide(); side.classList.add('open'); backdrop.classList.add('open'); }
+function openSide(){ renderSide(); side.classList.add('open'); backdrop.classList.add('open'); }
 function closeSide(){ side.classList.remove('open'); backdrop.classList.remove('open'); }
-backdrop.onclick=closeSide;
-$('#instBtn').onclick=()=>openSide('tunings');
-
+backdrop.onclick=closeSide; $('#closeSide').onclick=closeSide;
+$('#tunChip').onclick=openSide;
+function renderChips(){
+  $('#instChips').innerHTML=Object.entries(INSTRUMENTS).map(([k,I])=>
+    `<button class="am-chip${k===state.inst?' is-on':''}" data-k="${k}" aria-pressed="${k===state.inst}">${esc(I.short)}</button>`).join('');
+}
+$('#instChips').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) selectInst(b.dataset.k); });
+function selectInst(k){ if(k===state.inst) return; state.inst=k; state.tuning=0; state.sel=0; save(); buildStrings(); renderSide(); }
 function renderSide(){
-  const head=$('#sideHead'), body=$('#sideBody');
-  if(sideView==='instruments'){
-    head.innerHTML=`<b>Escolha o instrumento</b><button class="close" aria-label="Fechar">×</button>`;
-    body.innerHTML=`<div class="instGrid">${Object.entries(INSTRUMENTS).map(([k,I])=>{
-      const notes=(I.tunings[0][1]||'').trim(); const arr=notes?notes.split(/\s+/).map(parseNote):[];
-      return `<button class="inst${k===state.inst?' on':''}" data-k="${k}">${headSVG(k,arr,true)}${esc(I.name)}</button>`;
-    }).join('')}</div>`;
-  } else {
-    const I=instr(); let idx=0;
-    head.innerHTML=`<button class="back" id="toInst">← ${esc(I.name)}</button><button class="close" aria-label="Fechar">×</button>`;
-    body.innerHTML=I.groups.map(([g,list])=>`<div class="tunGroup">${esc(g)}</div>`+list.map(([name,notes])=>{
-      const i=idx++;
-      const txt=notes?notes.split(/\s+/).map(parseNote).map(p=>fmt(p)+p.oct).join(' '):'todas as notas';
-      return `<button class="tun${i===state.tuning?' on':''}" data-t="${i}"><span>${esc(name)}</span><small>${esc(txt)}</small></button>`;
-    }).join('')).join('');
-    $('#toInst').onclick=()=>{ sideView='instruments'; renderSide(); };
-  }
-  const c=head.querySelector('.close'); if(c) c.onclick=closeSide;
+  const I=instr(); let idx=0;
+  const grid=`<div class="instGrid">${Object.entries(INSTRUMENTS).map(([k,J])=>{
+    const arr=J.tunings[0][1].trim().split(/\s+/).map(parseNote);
+    return `<button class="inst${k===state.inst?' on':''}" data-k="${k}">${headSVG(k,arr,true)}${esc(J.name)}</button>`;
+  }).join('')}</div>`;
+  const list=I.groups.map(([g,l])=>`<div class="tunGroup">${esc(g)}</div>`+l.map(([name,notes])=>{
+    const i=idx++;
+    const txt=notes.split(/\s+/).filter((_,j)=>!I.courses12||j%2===0).map(parseNote).map(p=>fmt(p)+p.oct).join(' ');
+    return `<button class="tun${i===state.tuning?' on':''}" data-t="${i}"><span>${esc(name)}</span><small>${esc(txt)}</small></button>`;
+  }).join('')).join('');
+  $('#sideBody').innerHTML=grid+list;
 }
 $('#sideBody').addEventListener('click',e=>{
   const ib=e.target.closest('.inst'), tb=e.target.closest('.tun');
-  if(ib){ state.inst=ib.dataset.k; state.tuning=0; state.sel=0; save(); sideView='tunings'; buildStrings(); renderSide(); }
+  if(ib) selectInst(ib.dataset.k);
   else if(tb){ state.tuning=+tb.dataset.t; state.sel=0; save(); buildStrings(); renderSide(); closeSide(); }
 });
 
@@ -468,12 +489,8 @@ function buildStrings(){
   if(state.sel>=strings.length) state.sel=0;
   currentIdx=-1;
   stage.innerHTML=headSVG(state.inst,strings,false);
-  $('#instBtnName').textContent=I.name;
-  $('#instBtnTun').textContent=I.style==='none'?'':I.tunings[state.tuning][0];
-  const has=strings.length>0;
-  $('#autoSw').style.display=has?'':'none';
-  $('#btnRef').style.display=has?'':'none';
-  $('#btnReset').style.display=has?'':'none';
+  $('#tunChip').textContent='🎸 '+I.tunings[state.tuning][0];
+  renderChips();
   highlight(state.auto?-1:state.sel);
   configureAudio(); idle();
 }
@@ -488,10 +505,10 @@ function highlight(i){
   stage.querySelectorAll('.sbtn').forEach(b=>{ const j=+b.dataset.i; b.classList.toggle('active',same(j)); b.classList.toggle('done',!!tuned[j]); });
   stage.querySelectorAll('.str').forEach(s=>s.classList.toggle('active',same(+s.dataset.i)));
 }
-function setAuto(a){ state.auto=a; save(); $('#autoSw').classList.toggle('on',a); highlight(a?currentIdx:state.sel); idle(); }
+function setAuto(a){ state.auto=a; save(); $('#autoSw').setAttribute('aria-pressed',a); highlight(a?currentIdx:state.sel); idle(); }
 $('#autoSw').onclick=()=>setAuto(!state.auto);
 $('#btnReset').onclick=()=>{ tuned=strings.map(()=>false); highlight(state.auto?currentIdx:state.sel); };
-const showA4=()=>$('#a4Val').textContent='A4 '+state.a4;
+const showA4=()=>{ $('#a4Val').textContent='A4 '+state.a4+' Hz'; };
 $('#a4Minus').onclick=()=>{ state.a4=Math.max(415,state.a4-1); showA4(); save(); };
 $('#a4Plus').onclick=()=>{ state.a4=Math.min(466,state.a4+1); showA4(); save(); };
 const showNot=()=>$('#notBtn').textContent=state.notation==='solf'?'Dó Ré Mi':'C D E';
@@ -588,7 +605,7 @@ $('#btnRef').onclick=()=>{ if(!ctx){ start(); return; } playRef(); };
 let hist=[],smoothCents=0,lastHeard=0,inTuneSince=0;
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1];};
 const cents=(f,r)=>1200*Math.log2(f/r);
-const main=$('#main'), bubble=$('#bubble');
+
 function tick(){
   analyser.getFloatTimeDomainData(buf);
   let x=buf,rate=ctx.sampleRate;
@@ -604,32 +621,51 @@ function tick(){
   } else if(now-lastHeard>1200 && lastHeard) { lastHeard=0; idle(); }
 }
 function noteHTML(p){ return `${esc(fmt(p))}<sub>${p.oct}</sub>`; }
+const noteEl=$('#note'), statusEl=$('#status'), targetEl=$('#target'), needle=$('#needle');
+const hz = f => f.toFixed(2).replace('.',',');
+const DEG=75; // ±50 cents -> ±75°
+(function gauge(){
+  const P=(d,r)=>[120+r*Math.sin(d*Math.PI/180),118-r*Math.cos(d*Math.PI/180)];
+  const [x1,y1]=P(-DEG*5/50,100),[x2,y2]=P(DEG*5/50,100);
+  $('#zone').setAttribute('d',`M${x1.toFixed(1)} ${y1.toFixed(1)} A100 100 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+  let t=''; for(const c of [-50,-25,25,50]){ const [a,b]=P(c/50*DEG,86),[e,f]=P(c/50*DEG,76); t+=`<line class="gTick" x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${e.toFixed(1)}" y2="${f.toFixed(1)}"/>`; }
+  $('#ticks').innerHTML=t;
+})();
+function cordaLabel(i){
+  if(instr().courses12 && strings.length===12){ const c=6-Math.floor(i/2); return `${c}ª ordem${i%2&&i<8?' · oitava':''}`; }
+  return `${strings.length-i}ª corda`;
+}
+function setState(cls){
+  noteEl.classList.remove('idle','am-status-ok','am-status-flat','am-status-sharp');
+  statusEl.classList.remove('am-status-ok','am-status-flat','am-status-sharp');
+  needle.classList.remove('idle','ok','flat','sharp');
+  if(cls==='idle'){ noteEl.classList.add('idle'); needle.classList.add('idle'); return; }
+  noteEl.classList.add('am-status-'+cls); statusEl.classList.add('am-status-'+cls); needle.classList.add(cls);
+}
 function render(f,now){
   const a4=state.a4; let target=null, idx=-1;
-  if(strings.length){
-    if(state.auto){
-      let bi=-1,bc=1e9;
-      strings.forEach((s,i)=>{ const c=Math.abs(cents(f,freqOf(s.midi,a4))); if(c<bc){bc=c;bi=i;} });
-      if(currentIdx>=0 && bi!==currentIdx){ const cc=Math.abs(cents(f,freqOf(strings[currentIdx].midi,a4))); if(cc-bc<40) bi=currentIdx; }
-      if(bc<350){ idx=bi; target=strings[idx]; }
-    } else { idx=state.sel; target=strings[idx]; }
-  }
+  if(state.auto){
+    let bi=-1,bc=1e9;
+    strings.forEach((s,i)=>{ const c=Math.abs(cents(f,freqOf(s.midi,a4))); if(c<bc){bc=c;bi=i;} });
+    if(currentIdx>=0 && bi!==currentIdx){ const cc=Math.abs(cents(f,freqOf(strings[currentIdx].midi,a4))); if(cc-bc<40) bi=currentIdx; }
+    if(bc<350){ idx=bi; target=strings[idx]; }
+  } else { idx=state.sel; target=strings[idx]; }
   const played=midiToNote(Math.round(69+12*Math.log2(f/a4)));
   if(!target) target=played;
   if(idx!==currentIdx){ currentIdx=idx; highlight(state.auto?idx:state.sel); smoothCents=cents(f,freqOf(target.midi,a4)); }
   const c=cents(f,freqOf(target.midi,a4));
   smoothCents+=(c-smoothCents)*0.35;
   const sc=smoothCents, ok=Math.abs(sc)<=5;
-  bubble.classList.remove('idle');
-  bubble.innerHTML=noteHTML(target);
-  bubble.style.left=(50+Math.max(-50,Math.min(50,sc))*0.9)+'%';
-  main.classList.toggle('in-tune',ok); main.classList.toggle('flat',!ok&&sc<0); main.classList.toggle('sharp',!ok&&sc>0);
-  let hint = ok ? 'Afinado ✓' : sc<0 ? 'Aperte a corda ↑' : 'Afrouxe a corda ↓';
-  if(idx>=0 && played.midi!==target.midi && Math.abs(sc)>=100) hint+=` · tocando ${fmt(played)}${played.oct}`;
-  $('#hint').textContent=hint;
-  $('#cents').textContent=Math.abs(sc)>=100?'':(sc>0?'+':'')+sc.toFixed(0)+' cents';
-  $('#freq').textContent=f.toFixed(1)+' Hz';
-  const big=$('#bigNote'); if(big) big.textContent=fmt(target)+target.oct;
+  noteEl.innerHTML=noteHTML(target);
+  needle.style.transform=`rotate(${Math.max(-50,Math.min(50,sc))/50*DEG}deg)`;
+  setState(ok?'ok':sc<0?'flat':'sharp');
+  const cTxt = Math.abs(sc)>=100 ? (sc<0?'muito grave':'muito agudo') : (sc>0?'+':'')+sc.toFixed(0)+' cent'+(Math.abs(Math.round(sc))===1?'':'s');
+  let word = ok ? 'Afinado' : sc<0 ? 'Aperte ↑' : 'Afrouxe ↓';
+  if(idx>=0 && played.midi!==target.midi && Math.abs(sc)>=100) word+=` · tocando ${fmt(played)}${played.oct}`;
+  statusEl.innerHTML=`<b>${esc(word)}</b> · ${esc(cTxt)}`;
+  targetEl.textContent = idx>=0
+    ? `Alvo ${hz(freqOf(target.midi,a4))} Hz · ${cordaLabel(idx)}`
+    : `Ouvindo ${hz(f)} Hz`;
   if(idx>=0 && Math.abs(c)<=4){
     if(!inTuneSince) inTuneSince=now;
     else if(now-inTuneSince>600 && !tuned[idx]){
@@ -641,14 +677,30 @@ function render(f,now){
 }
 function idle(){
   hist=[]; inTuneSince=0;
-  main.classList.remove('in-tune','flat','sharp');
-  bubble.classList.add('idle'); bubble.style.left='50%';
+  setState('idle'); needle.style.transform='rotate(0deg)';
   const s = !state.auto && strings[state.sel];
-  bubble.innerHTML = s ? noteHTML(s) : '–';
-  $('#hint').textContent = !strings.length ? 'Toque uma nota' : state.auto ? 'Toque uma corda' : 'Toque a corda '+fmt(s)+s.oct;
-  $('#cents').textContent=''; $('#freq').textContent='';
-  const big=$('#bigNote'); if(big) big.textContent='–';
+  noteEl.innerHTML = s ? noteHTML(s) : '–';
+  statusEl.textContent = state.auto ? 'Toque uma corda' : 'Toque a corda '+fmt(s)+s.oct;
+  targetEl.textContent = s ? `Alvo ${hz(freqOf(s.midi,state.a4))} Hz · ${cordaLabel(state.sel)}` : `Afinação ${instr().tunings[state.tuning][0]} · A4 ${state.a4} Hz`;
 }
+
+/* ---------- Tema e retorno ao CifraPalco ---------- */
+function applyTheme(){ document.documentElement.dataset.theme=state.theme; $('#themeBtn').textContent=state.theme==='dark'?'☀︎':'☾';
+  document.querySelector('meta[name=theme-color]').content=state.theme==='dark'?'#0F172A':'#F8FAFC'; }
+$('#themeBtn').onclick=()=>{ state.theme=state.theme==='dark'?'light':'dark'; save(); applyTheme(); };
+(function back(){
+  let url=qs.get('voltar')||'';
+  try{ if(url) sessionStorage.setItem('afinadorVoltar',url); else url=sessionStorage.getItem('afinadorVoltar')||''; }catch(e){}
+  if(url && !/^https:\/\//i.test(url)) url='';
+  const fromApp = url || qs.has('inst') || qs.has('tuning') || (document.referrer && !document.referrer.startsWith(location.origin));
+  if(!fromApp) return;
+  const go=e=>{ e.preventDefault();
+    if(url){ location.href=url; return; }
+    if(history.length>1){ history.back(); return; }
+    window.close();
+  };
+  for(const id of ['#backTop','#backBottom']){ const a=$(id); a.hidden=false; if(url) a.href=url; a.onclick=go; }
+})();
 
 /* ---------- Integração (ex.: CifraPalco) ---------- */
 window.addEventListener('message',e=>{
@@ -660,8 +712,8 @@ window.addEventListener('message',e=>{
 });
 
 /* ---------- Início ---------- */
-showA4(); showNot();
-$('#autoSw').classList.toggle('on',state.auto);
+applyTheme(); showA4(); showNot();
+$('#autoSw').setAttribute('aria-pressed',state.auto);
 buildStrings(); renderSide();
 if(location.protocol.startsWith('http') && 'serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 }

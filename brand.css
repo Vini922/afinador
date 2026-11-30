@@ -1,0 +1,68 @@
+/* Identidade Assado & Música — kit do Afinador
+   Mesma paleta e tipografia do CifraPalco. Cole no <style> ou importe. */
+:root{
+  --am-amber-300:#FCD34D; --am-amber-400:#FBBF24; --am-amber-600:#D97706; --am-amber-700:#B45309; --am-amber-800:#92400E;
+  --am-ink:#0F172A;        /* slate-900 */
+  --am-ink-deep:#020617;   /* slate-950 */
+  --am-ink-card:#1E293B;   /* slate-800 */
+  --am-border:#1E293B;
+  --am-text:#E2E8F0; --am-muted:#94A3B8;
+  --am-ok:#10B981;         /* afinado */
+  --am-flat:#0EA5E9;       /* baixo (abaixo da nota) */
+  --am-sharp:#EF4444;      /* alto (acima da nota) */
+  --am-radius:16px; --am-radius-sm:12px;
+  --am-font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --am-serif:'Playfair Display',Georgia,'Times New Roman',serif;
+  --am-mono:'JetBrains Mono','Fira Code',Consolas,Menlo,monospace;
+}
+:root[data-theme="light"], .light{
+  --am-bg:#F8FAFC; --am-card:#FFFFFF; --am-border:#E2E8F0; --am-text:#0F172A; --am-muted:#475569;
+  --am-hero:linear-gradient(135deg,#FFFBEB,#FEF3C7); --am-hero-border:#FCD34D;
+  --am-accent-text:#92400E; --am-track:#E2E8F0; --am-chip-bg:rgba(148,163,184,.18);
+}
+:root, :root[data-theme="dark"]{
+  --am-bg:#020617; --am-card:#0F172A; --am-text:#E2E8F0; --am-muted:#94A3B8;
+  --am-hero:linear-gradient(135deg,#0F172A,#1E293B 55%,rgba(69,26,3,.5)); --am-hero-border:#1E293B;
+  --am-accent-text:#FBBF24; --am-track:#1E293B;
+}
+html{background:var(--am-bg);color:var(--am-text);font-family:var(--am-font);-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;-webkit-font-smoothing:antialiased}
+::selection{background:var(--am-amber-400);color:var(--am-ink-deep)}
+
+/* marca */
+.brand-serif{font-family:var(--am-serif);font-weight:800;letter-spacing:.012em}
+.brand-word{font-family:var(--am-serif);font-weight:800;text-transform:uppercase;letter-spacing:.06em;
+  background:linear-gradient(180deg,var(--am-amber-600),var(--am-amber-700));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+:root[data-theme="dark"] .brand-word, :root:not([data-theme]) .brand-word{background:linear-gradient(180deg,var(--am-amber-300),var(--am-amber-600));-webkit-background-clip:text;background-clip:text}
+.brand-tag{font:600 11px var(--am-font);color:var(--am-amber-600)}
+.brand-mark{filter:drop-shadow(0 2px 6px rgba(217,119,6,.25))}
+
+/* cartão / hero */
+.am-card{background:var(--am-card);border:1px solid var(--am-border);border-radius:var(--am-radius)}
+.am-hero{background:var(--am-hero);border:1px solid var(--am-hero-border);border-radius:24px;padding:20px;box-shadow:0 10px 15px -3px rgba(0,0,0,.2)}
+
+/* botões */
+.am-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:var(--am-radius-sm);
+  font:800 13px var(--am-font);cursor:pointer;background:var(--am-amber-400);color:var(--am-ink-deep);box-shadow:0 4px 10px rgba(245,158,11,.2);transition:background .15s,transform .15s}
+.am-btn:hover{background:var(--am-amber-600)} .am-btn:active{transform:scale(.98)}
+.am-btn-ghost{background:rgba(255,255,255,.1);color:#fff;box-shadow:none;font-weight:700}
+.am-btn-ghost:hover{background:rgba(255,255,255,.2)}
+.am-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;font:600 12px var(--am-font);background:rgba(148,163,184,.15);color:var(--am-muted);border:0;cursor:pointer}
+.am-chip[aria-pressed="true"],.am-chip.is-on{background:rgba(245,158,11,.2);color:var(--am-accent-text)}
+
+/* medidor */
+.am-note{font:800 clamp(72px,26vw,128px)/1 var(--am-serif);letter-spacing:.01em}
+.am-hz{font:600 13px var(--am-mono);color:var(--am-muted)}
+.am-status-ok{color:var(--am-ok)} .am-status-flat{color:var(--am-flat)} .am-status-sharp{color:var(--am-sharp)}
+.am-needle{stroke:var(--am-amber-400);stroke-width:3;stroke-linecap:round;transition:transform .12s ease-out}
+.am-needle.ok{stroke:var(--am-ok)}
+.am-string{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:48px;min-height:48px;border-radius:14px;border:1px solid var(--am-border);
+  background:var(--am-card);font:800 16px var(--am-font);color:var(--am-text);cursor:pointer}
+.am-string.is-active{border-color:var(--am-amber-400);background:rgba(245,158,11,.15);color:var(--am-accent-text)}
+.am-string.is-ok{border-color:var(--am-ok);background:rgba(16,185,129,.15);color:var(--am-ok)}
+:focus-visible{outline:2px solid var(--am-amber-400);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* trilho do medidor e links de acento (contraste nos dois temas) */
+.am-track{stroke:var(--am-track)}
+.am-link{color:var(--am-accent-text);font-weight:600;text-decoration:none}

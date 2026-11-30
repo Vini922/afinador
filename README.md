@@ -1,4 +1,6 @@
-# Afinador
+# Afinador · Assado & Música
+
+Identidade visual: ver `IDENTIDADE.md` (paleta ardósia + âmbar, Playfair Display / Inter / JetBrains Mono, tema escuro padrão com opção clara).
 
 Afinador para violão, violão 12 cordas, baixo (4 e 5 cordas) e ukulele.
 
@@ -15,7 +17,8 @@ Parâmetros de URL:
 | `inst` | `violao`, `violao12`, `baixo`, `ukulele` | Instrumento inicial |
 | `tuning` | `Drop D` ou `3` | Afinação (nome ou índice) |
 | `a4` | `440` | Referência do Lá (415–466) |
-| `embed` | `1` | Esconde o logotipo (modo compacto) |
+| `embed` | `1` | Esconde o cabeçalho (modo compacto) |
+| `voltar` | `https://…` | Endereço do link "← Voltar ao CifraPalco" (se omitido, volta pelo histórico do navegador) |
 
 Abrir em nova aba (recomendado — o microfone sempre funciona):
 

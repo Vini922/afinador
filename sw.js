@@ -1,8 +1,9 @@
-// Service worker do Afinador.
+// Service worker do Afinador · Assado & Música
 // Página: rede primeiro (pega atualizações), cache como reserva (offline).
-// Demais arquivos: cache primeiro.
-const CACHE = 'afinador-v4';
-const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-512.png'];
+// Demais arquivos e fontes do Google: cache primeiro.
+const CACHE = 'afinador-v5';
+const FILES = ['./', './index.html', './brand.css', './manifest.webmanifest',
+  './afinador-mark.svg', './favicon.svg', './logo-32.png', './logo-192.png', './logo-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -27,8 +28,7 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith(
     caches.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy));
+      if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }))
   );
