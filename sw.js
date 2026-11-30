@@ -1,7 +1,7 @@
 // Service worker do Afinador · Assado & Música
 // Página: rede primeiro (pega atualizações), cache como reserva (offline).
 // Demais arquivos e fontes do Google: cache primeiro.
-const CACHE = 'afinador-v6';
+const CACHE = 'afinador-v7';
 const FILES = ['./', './index.html', './brand.css', './manifest.webmanifest',
   './afinador-mark.svg', './favicon.svg', './logo-32.png', './logo-192.png', './logo-512.png', './apple-touch-icon.png'];
 
