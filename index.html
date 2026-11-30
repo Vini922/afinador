@@ -45,7 +45,7 @@ body.embed .top{display:none}
 /* ---------- conteúdo ---------- */
 .main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;container:main / inline-size;
   background-image:linear-gradient(var(--am-grid) 1px,transparent 1px),linear-gradient(90deg,var(--am-grid) 1px,transparent 1px);background-size:28px 28px}
-.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:14px;min-height:100%}
 
 /* passo 1: instrumento e afinação */
 .pick{display:flex;flex-direction:column;gap:10px}
@@ -57,6 +57,8 @@ body.embed .top{display:none}
 .tunBtn .k{font:700 11px var(--am-font);color:var(--am-muted);text-transform:uppercase;letter-spacing:.06em}
 .tunBtn b{display:block;font:800 17px var(--am-font);color:var(--am-text)}
 .tunBtn small{font:600 12px var(--am-mono);color:var(--am-muted);white-space:nowrap}
+.instName{display:none}
+.instSeg.inSheet{margin:4px 4px 8px;background:var(--am-card2)}
 .tunBtn .chev{margin-left:auto;color:var(--am-accent-text);font-weight:800;font-size:14px;white-space:nowrap}
 
 /* passo 2: medidor */
@@ -91,12 +93,12 @@ body.embed .top{display:none}
 .strCard{padding:12px 10px 10px;display:flex;flex-direction:column;gap:6px}
 .strHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 4px}
 .modeSeg{display:inline-flex;padding:3px;border-radius:12px;background:var(--am-card2)}
-.modeSeg button{border:0;background:none;border-radius:9px;padding:0 12px;min-height:36px;font:700 13px var(--am-font);color:var(--am-muted)}
+.modeSeg button{border:0;background:none;border-radius:9px;padding:0 12px;min-height:44px;font:700 13px var(--am-font);color:var(--am-muted)}
 .modeSeg button[aria-checked="true"]{background:var(--am-card);color:var(--am-accent-text);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .prog{margin-left:auto;display:flex;align-items:center;gap:6px}
 #progress{font:700 13px var(--am-font);color:var(--am-muted)}
 #progress.all{color:var(--am-ok)}
-.linkBtn{border:0;background:none;color:var(--am-accent-text);font:700 13px var(--am-font);padding:8px 4px;min-height:36px}
+.linkBtn{border:0;background:none;color:var(--am-accent-text);font:700 13px var(--am-font);padding:8px 6px;min-height:44px}
 .stage{height:clamp(300px,52vh,560px);display:flex;align-items:center;justify-content:center}
 .stage svg{width:100%;height:100%;max-width:560px;overflow:visible}
 .tip{margin:0;text-align:center;font-size:12px;color:var(--am-muted)}
@@ -155,23 +157,45 @@ body.embed .top{display:none}
   .sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(460px,92vw);max-height:80vh;border-radius:22px;transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
   .sheet.open{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
 }
-@container app (max-width: 400px){
-  .top{padding:8px 12px}
-  .brand-word{font-size:10.5px}
-  .title{font-size:17px}
-  .tunBtn small{display:none}
-}
+
 @container main (max-width: 600px){
-  .wrap{gap:10px;padding:10px 10px 16px}
-  .tunerCard{padding:10px 12px 12px}
-  #gauge{max-width:250px}
-  #note{font-size:64px;margin-top:-20px}
-  #status{font-size:18px;min-height:24px}
-  .cardActions{margin-top:6px}
-  .cardActions .am-btn{min-height:48px}
-  .instSeg button{min-height:54px;padding:4px}
-  .instSeg svg{width:28px;height:28px}
-  .stage{height:clamp(270px,40vh,520px)}
+  .wrap{gap:6px;padding:6px 10px 8px}
+  .pick > .instSeg{display:none}
+  .instName{display:inline}
+  .tunBtn{min-height:44px;padding:4px 12px;border-radius:12px;gap:8px}
+  .tunBtn .k{display:none}
+  .tunBtn b{font-size:15px}
+  .tunBtn small{display:none}
+  .tunBtn .chev{font-size:13px}
+  .work{flex:1;gap:4px;display:flex;flex-direction:column}
+  .tunerCard,.strCard{background:none;border:0;box-shadow:none}
+  .tunerCard{padding:2px 4px 0;gap:0}
+  .cardTop{min-height:18px}
+  .cardTop .am-hz{font-size:11px}
+  .mic{font-size:10px} .mic i{width:30px}
+  #gauge{max-width:210px;margin-top:-2px}
+  #note{font-size:46px;margin-top:-14px}
+  #status{font-size:15px;min-height:20px}
+  #detail{font-size:11px;min-height:15px}
+  .cardActions{margin-top:4px;gap:8px}
+  .cardActions .am-btn{min-height:44px;font-size:15px;padding:0 20px}
+  .cardActions .am-chip{min-height:36px;font-size:13px;padding:0 12px}
+  #startMsg{font-size:11px;margin-top:2px}
+  .strCard{flex:1;padding:0;gap:2px;min-height:0}
+  .stage{flex:1 1 0;height:auto;min-height:220px;position:relative}
+  .stage svg{position:absolute;inset:0;margin:auto}
+  .strHead{padding:0}
+  .modeSeg button{min-height:44px;font-size:12px;padding:0 10px}
+  .modeSeg{padding:2px}
+  #progress,.linkBtn{font-size:12px}
+  .tip{display:none}
+}
+@container app (max-width: 600px){
+  .top{padding:6px 12px}
+  .brandBox img{width:30px;height:30px}
+  .title{display:none}
+  .brand-word{font-size:12px}
+  .iconBtn{width:44px;height:44px;font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){.mic .dot{animation:none}}
 </style>
@@ -197,7 +221,7 @@ body.embed .top{display:none}
       <section class="pick" aria-label="Instrumento e afinação">
         <div class="instSeg" id="instSeg" role="radiogroup" aria-label="Instrumento"></div>
         <button class="tunBtn" id="tunBtn" aria-haspopup="dialog">
-          <div><span class="k">Afinação</span><b id="tunName">Padrão</b></div>
+          <div><span class="k">Afinação</span><b><span class="instName" id="instName"></span><span id="tunName">Padrão</span></b></div>
           <small id="tunNotes"></small>
           <span class="chev">Trocar ›</span>
         </button>
@@ -245,7 +269,7 @@ body.embed .top{display:none}
   <div class="backdrop" id="backdrop"></div>
   <div class="sheet am-card" id="tunSheet" role="dialog" aria-modal="true" aria-labelledby="tunSheetT">
     <div class="sheetHead"><b id="tunSheetT">Afinação</b><button class="close" data-close aria-label="Fechar">×</button></div>
-    <div class="sheetBody" id="tunList"></div>
+    <div class="sheetBody"><div class="instSeg inSheet" id="instSeg2" role="radiogroup" aria-label="Instrumento"></div><div id="tunList"></div></div>
   </div>
   <div class="sheet am-card" id="setSheet" role="dialog" aria-modal="true" aria-labelledby="setSheetT">
     <div class="sheetHead"><b id="setSheetT">Ajustes</b><button class="close" data-close aria-label="Fechar">×</button></div>
@@ -507,17 +531,20 @@ $('#tunBtn').onclick=()=>{ renderTunList(); openSheet('#tunSheet'); };
 $('#setBtn').onclick=()=>openSheet('#setSheet');
 
 function renderInst(){
-  $('#instSeg').innerHTML=Object.entries(INSTRUMENTS).map(([k,I])=>{
+  const html=Object.entries(INSTRUMENTS).map(([k,I])=>{
     const arr=I.tunings[0][1].trim().split(/\s+/).map(parseNote);
     return `<button role="radio" aria-checked="${k===state.inst}" data-k="${k}">${headSVG(k,arr,true)}${esc(I.short)}</button>`;
   }).join('');
+  $('#instSeg').innerHTML=html; $('#instSeg2').innerHTML=html;
+  $('#instName').textContent=instr().short+' · ';
 }
 $('#instSeg').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b) selectInst(b.dataset.k); });
+$('#instSeg2').addEventListener('click',e=>{ const b=e.target.closest('[data-k]'); if(b){ selectInst(b.dataset.k); renderTunList(); } });
 function selectInst(k){ if(k===state.inst) return; state.inst=k; state.tuning=0; state.sel=0; save(); buildStrings(); }
 const courseNotes = (I,notes) => notes.split(/\s+/).filter((_,j)=>!I.courses12||j%2===0).map(parseNote);
 function renderTunList(){
   const I=instr(); let idx=0;
-  $('#tunSheetT').textContent='Afinação · '+I.name;
+  $('#tunSheetT').textContent='Instrumento e afinação';
   $('#tunList').innerHTML=I.groups.map(([g,l])=>`<div class="tunGroup">${esc(g)}</div>`+l.map(([name,notes])=>{
     const i=idx++;
     const txt=courseNotes(I,notes).map(p=>fmt(p)+p.oct).join(' ');
