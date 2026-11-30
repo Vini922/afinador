@@ -1,7 +1,37 @@
 # Afinador
 
-Afinador para instrumentos de corda (violão, guitarra, baixo, cavaquinho, ukulele, viola caipira, bandolim, violino, cello, banjo e modo cromático).
+Afinador para instrumentos de corda: violão, guitarra, violão 7 cordas, baixo (4 e 5), cavaquinho, ukulele, viola caipira, bandolim, violino, viola de arco, violoncelo, banjo e modo cromático.
 
 Funciona offline como app instalado (PWA) no iPhone, iPad e Mac.
 
 **Instalar:** abra https://vini922.github.io/afinador/ no Safari → Compartilhar → Adicionar à Tela de Início.
+
+## Integração (CifraPalco)
+
+Parâmetros de URL:
+
+| Parâmetro | Exemplo | Efeito |
+|---|---|---|
+| `inst` | `violao`, `guitarra`, `violao7`, `baixo4`, `baixo5`, `cavaco`, `ukulele`, `viola`, `bandolim`, `violino`, `violaArco`, `cello`, `banjo`, `cromatico` | Instrumento inicial |
+| `tuning` | `Drop D` ou `3` | Afinação (nome ou índice) |
+| `a4` | `440` | Referência do Lá (415–466) |
+| `embed` | `1` | Esconde o logotipo (modo compacto) |
+
+Abrir em nova aba (recomendado — o microfone sempre funciona):
+
+```html
+<a href="https://vini922.github.io/afinador/?inst=violao&tuning=Drop%20D" target="_blank" rel="noopener">Afinador</a>
+```
+
+Incorporar via iframe (o microfone só funciona se a página que contém o iframe também tiver permissão de microfone):
+
+```html
+<iframe src="https://vini922.github.io/afinador/?embed=1&inst=violao"
+        allow="microphone; screen-wake-lock" style="width:100%;height:640px;border:0"></iframe>
+```
+
+Trocar instrumento/afinação de um iframe já aberto:
+
+```js
+iframe.contentWindow.postMessage({type:'afinador:set', inst:'violao', tuning:'Meio tom abaixo'}, '*');
+```
