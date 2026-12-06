@@ -574,7 +574,7 @@ function buildStrings(){
 stage.addEventListener('click',e=>{
   const g=e.target.closest('.sbtn'); if(!g) return;
   state.sel=+g.dataset.i; save();
-  if(state.auto) setMode(false); else { highlight(state.sel); idle(); }
+  if(state.auto) setMode(false); else { highlight(state.sel); configureAudio(); idle(); }
   if(ctx) playRef();
 });
 function highlight(i){
@@ -588,6 +588,7 @@ function setMode(a,quiet){
   $('#tip').textContent = a ? 'O app reconhece sozinho qual corda você tocou. Toque numa nota do desenho para afinar só ela.'
                             : 'Afinando só a corda destacada. Toque em outra nota do desenho para trocar.';
   highlight(a?currentIdx:state.sel);
+  configureAudio();
   if(!quiet) idle();
 }
 $('#modeSeg').onclick=e=>{ const b=e.target.closest('[data-m]'); if(b) setMode(b.dataset.m==='auto'); };
@@ -598,17 +599,18 @@ function updateProgress(){
 }
 $('#btnReset').onclick=()=>{ tuned=strings.map(()=>false); updateProgress(); highlight(state.auto?currentIdx:state.sel); idle(); };
 const showA4=()=>{ $('#a4Val').textContent=state.a4+' Hz'; };
-$('#a4Minus').onclick=()=>{ state.a4=Math.max(415,state.a4-1); showA4(); save(); idle(); };
-$('#a4Plus').onclick=()=>{ state.a4=Math.min(466,state.a4+1); showA4(); save(); idle(); };
+$('#a4Minus').onclick=()=>{ state.a4=Math.max(415,state.a4-1); showA4(); save(); configureAudio(); idle(); };
+$('#a4Plus').onclick=()=>{ state.a4=Math.min(466,state.a4+1); showA4(); save(); configureAudio(); idle(); };
 function showNot(){ $('#notSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.n===state.notation)); }
 $('#notSeg').onclick=e=>{ const b=e.target.closest('[data-n]'); if(!b) return; state.notation=b.dataset.n; save(); showNot(); buildStrings(); };
 
 /* ---------- Detecção de altura (McLeod Pitch Method) ---------- */
-function detectPitch(x,rate,minF,maxF){
+let nsdfAcc=null;
+function detectPitch(x,rate,minF,maxF,minRms=0.004,accumulate=false){
   const N=x.length; let ss=0;
   for(let i=0;i<N;i++) ss+=x[i]*x[i];
   const rms=Math.sqrt(ss/N);
-  if(rms<0.004) return {rms};
+  if(rms<minRms) return {rms};
   const maxLag=Math.min(Math.floor(rate/minF),(N>>1)-2), minLag=Math.max(2,Math.floor(rate/maxF));
   const nsdf=new Float32Array(maxLag+2); let m=2*ss;
   for(let tau=0;tau<=maxLag+1;tau++){
@@ -616,6 +618,11 @@ function detectPitch(x,rate,minF,maxF){
     let acf=0; const lim=N-tau;
     for(let i=0;i<lim;i++) acf+=x[i]*x[i+tau];
     nsdf[tau]=m>0?2*acf/m:0;
+  }
+  // soma com as janelas anteriores: a nota estável se reforça, o ruído se cancela
+  if(accumulate){
+    if(nsdfAcc && nsdfAcc.length===nsdf.length){ for(let i=0;i<nsdf.length;i++){ nsdfAcc[i]=nsdfAcc[i]*0.6+nsdf[i]*0.4; nsdf[i]=nsdfAcc[i]; } }
+    else nsdfAcc=Float32Array.from(nsdf);
   }
   const peaks=[]; let tau=1;
   while(tau<maxLag && nsdf[tau]>0) tau++;
@@ -625,26 +632,62 @@ function detectPitch(x,rate,minF,maxF){
     else if(pos){ peaks.push(ci); pos=false; cm=-1; ci=-1; }
   }
   if(pos&&ci>0) peaks.push(ci);
-  if(!peaks.length) return {rms};
+  if(!peaks.length) return {rms,nsdf,rate};
   let gmax=0; for(const p of peaks) if(nsdf[p]>gmax) gmax=nsdf[p];
   let best=-1; for(const p of peaks){ if(p>=minLag && nsdf[p]>=0.9*gmax){best=p;break;} }
-  if(best<1) return {rms};
+  if(best<1) return {rms,nsdf,rate};
   const a=nsdf[best-1],b=nsdf[best],c=nsdf[best+1],d=a-2*b+c;
-  return {rms,freq:rate/(best+(d?0.5*(a-c)/d:0)),clarity:b};
+  return {rms,freq:rate/(best+(d?0.5*(a-c)/d:0)),clarity:b,nsdf,rate};
 }
 window.__detectPitch=detectPitch;
+// Compara o som com as notas esperadas (as cordas): em cada uma, mede a periodicidade
+// perto do período daquela nota. Muito mais resistente a ruído do que procurar qualquer nota.
+function matchStrings(nsdf,rate,freqs){
+  if(!nsdf) return null;
+  const res=[];
+  for(const f of freqs){
+    const L=rate/f, lo=Math.max(2,Math.floor(L*0.94)), hi=Math.min(nsdf.length-2,Math.ceil(L*1.06));
+    if(hi<=lo) continue;
+    let bi=lo; for(let t=lo+1;t<=hi;t++) if(nsdf[t]>nsdf[bi]) bi=t;
+    if(bi===lo||bi===hi) { res.push({f,v:-1}); continue; }  // sem pico dentro da janela
+    const a=nsdf[bi-1],b=nsdf[bi],c=nsdf[bi+1],d=a-2*b+c;
+    res.push({f,v:b,freq:rate/(bi+(d?0.5*(a-c)/d:0))});
+  }
+  if(!res.length) return null;
+  const vmax=Math.max(...res.map(r=>r.v));
+  if(!(vmax>0)) return null;
+  // com notas em oitavas, a mais aguda com pico quase tão alto é a verdadeira
+  const pick=res.filter(r=>r.v>=vmax*0.92).sort((x,y)=>y.f-x.f)[0];
+  // dúvida de oitava (ex.: Mi2 e Mi3 no 12 cordas): melhor não mostrar do que chutar
+  if(res.some(r=>r!==pick && r.f>pick.f*1.9 && r.f<pick.f*2.1 && r.v>=pick.v*0.75)) return null;
+  const others=res.filter(r=>r!==pick && Math.abs(Math.log2(r.f/pick.f)%1)>0.05 && Math.abs(Math.log2(r.f/pick.f)%1)<0.95);
+  const second=others.length?Math.max(...others.map(r=>r.v)):0;
+  return {freq:pick.freq, v:pick.v, margin:pick.v-second};
+}
+window.__matchStrings=matchStrings;
 
 /* ---------- Áudio ---------- */
-let ctx=null,analyser=null,hp=null,lp=null,buf=null,dbuf=null,decim=1,wakeLock=null,listening=false;
+let ctx=null,analyser=null,hp=null,lp=null,hp2=null,lp2=null,buf=null,dbuf=null,decim=1,wakeLock=null,listening=false;
+let fLo=60,fHi=1400;
+// Faixa de busca: só as cordas que interessam (todas no Automático, uma no "Uma corda").
+function targetRange(){
+  const list = state.auto ? strings : [strings[state.sel]];
+  const fs = list.map(s=>freqOf(s.midi,state.a4));
+  const lo=Math.min(...fs), hi=Math.max(...fs);
+  return state.auto ? [lo*0.72, hi*1.4] : [lo*0.8, lo*1.25];
+}
 function configureAudio(){
   if(!analyser) return;
-  const I=instr();
-  decim=I.minF<50?2:1;
-  analyser.fftSize=I.minF<50?8192:4096;
-  buf=new Float32Array(analyser.fftSize); dbuf=new Float32Array(analyser.fftSize/decim);
-  hp.frequency.value=Math.max(20,I.minF*0.7);
-  lp.frequency.value=Math.min(ctx.sampleRate/(2*decim)*0.8,I.maxF*1.6);
-  hist=[];
+  [fLo,fHi]=targetRange();
+  const sr=ctx.sampleRate;
+  const lpF=Math.min(fHi*6, 5000);                 // fundamental + harmônicos
+  decim=Math.max(1,Math.min(4,Math.floor(sr/(lpF*3))));
+  let n=1024; while(n < 0.17*sr) n*=2;              // janela de ~170 ms
+  analyser.fftSize=Math.min(32768,n);
+  buf=new Float32Array(analyser.fftSize); dbuf=new Float32Array(Math.floor(analyser.fftSize/decim));
+  hp.frequency.value=hp2.frequency.value=Math.max(20,fLo*0.85);
+  lp.frequency.value=lp2.frequency.value=Math.min(lpF, sr/(2*decim)*0.8);
+  hist=[]; nsdfAcc=null;
 }
 function ensureCtx(){ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); }
 let micStream=null, micSrc=null, timer=null;
@@ -674,9 +717,11 @@ async function start(){
   micSrc=ctx.createMediaStreamSource(stream);
   if(!analyser){
     hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.Q.value=0.7;
+    hp2=ctx.createBiquadFilter(); hp2.type='highpass'; hp2.Q.value=0.7;
     lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=0.7;
-    analyser=ctx.createAnalyser();
-    hp.connect(lp); lp.connect(analyser);
+    lp2=ctx.createBiquadFilter(); lp2.type='lowpass'; lp2.Q.value=0.7;
+    analyser=ctx.createAnalyser(); analyser.smoothingTimeConstant=0;
+    hp.connect(hp2); hp2.connect(lp); lp.connect(lp2); lp2.connect(analyser);
   }
   micSrc.connect(hp);
   const track=stream.getAudioTracks()[0];
@@ -727,25 +772,45 @@ function refLabel(){ const s=strings[refIdx()]; $('#btnRef').textContent=`▶ Ou
 let hist=[],smoothCents=0,lastHeard=0,inTuneSince=0,startedAt=0,quietSince=0;
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1];};
 const cents=(f,r)=>1200*Math.log2(f/r);
+let noiseFloor=0.002, lastRms=0, weakRun=0;
+// aceita leituras menos "limpas" quando caem perto de uma corda da afinação
+function nearString(f){
+  const list = state.auto ? strings : [strings[state.sel]];
+  return list.some(s=>Math.abs(cents(f,freqOf(s.midi,state.a4)))<150);
+}
 function tick(){
   if(!listening) return;
   if(ctx.state!=='running'){ detailEl.textContent='Toque na tela para reativar o som'; return; }
   analyser.getFloatTimeDomainData(buf);
   let x=buf,rate=ctx.sampleRate;
-  if(decim>1){ for(let i=0,j=0;j<dbuf.length;i+=2,j++) dbuf[j]=(buf[i]+buf[i+1])*0.5; x=dbuf; rate/=decim; }
-  const I=instr(), r=detectPitch(x,rate,I.minF,I.maxF);
-  $('#lvl').style.width=Math.min(100,(r.rms||0)*900)+'%';
+  if(decim>1){ for(let j=0,i=0;j<dbuf.length;j++){ let v=0; for(let k=0;k<decim;k++) v+=buf[i++]; dbuf[j]=v/decim; } x=dbuf; rate/=decim; }
+  const r=detectPitch(x,rate,fLo,fHi,0.00015,true);
+  lastRms=r.rms||0;
+  $('#lvl').style.width=Math.min(100,Math.sqrt(lastRms)*350)+'%';
   const now=performance.now();
   if(now<muteUntil) return;
-  if(r.freq && r.clarity>0.86){
+  // 1º: nota bem definida (ambiente silencioso). 2º: com ruído, compara o som com as cordas esperadas.
+  let f=null, strong=false;
+  if(r.freq && r.clarity>0.86){ f=r.freq; strong=true; }
+  else {
+    const list = state.auto ? strings : [strings[state.sel]];
+    const m = matchStrings(r.nsdf, r.rate, [...new Set(list.map(q=>freqOf(q.midi,state.a4)))]);
+    if(m && m.v>0.5 && m.margin>0.2) f=m.freq;
+  }
+  if(f){
     quietSince=0;
-    if(hist.length && Math.abs(cents(r.freq,median(hist)))>70) hist=[];
-    hist.push(r.freq); if(hist.length>7) hist.shift();
-    if(hist.length>=2){ lastHeard=now; render(median(hist),now); }
+    if(hist.length && Math.abs(cents(f,hist[hist.length-1]))>70) hist=[];
+    hist.push(f); if(hist.length>7) hist.shift();
+    // leitura com ruído só aparece depois de 4 leituras que concordam entre si (±15 cents)
+    const recent=hist.slice(-4), spread=cents(Math.max(...recent),Math.min(...recent));
+    const ok = strong ? hist.length>=2 : (hist.length>=4 && spread<=15);
+    if(ok){ lastHeard=now; render(median(hist),now); }
   } else {
+    // nível de fundo: desce rápido, sobe devagar
+    noiseFloor = lastRms<noiseFloor ? noiseFloor*0.7+lastRms*0.3 : noiseFloor*0.98+lastRms*0.02;
     if(!quietSince) quietSince=now;
-    if(lastHeard && now-lastHeard>1200){ lastHeard=0; idle(); }
-    else if(!lastHeard && now-quietSince>6000 && now-startedAt>6000) quietHint();
+    if(lastHeard && now-lastHeard>2000){ lastHeard=0; idle(); }
+    else if(!lastHeard && now-quietSince>3000 && now-startedAt>3000) quietHint();
   }
 }
 function noteHTML(p){ return `${esc(fmt(p))}<sub>${p.oct}</sub>`; }
@@ -817,8 +882,11 @@ function idle(){
   detailEl.textContent = state.auto ? 'ou qualquer outra — eu reconheço qual é' : 'deixe as outras cordas paradas';
 }
 function quietHint(){
-  if(statusEl.dataset.q==='1') return;
-  detailEl.textContent='Não estou ouvindo — aproxime o instrumento do microfone';
+  let t;
+  if(noiseFloor>0.015) t = state.auto ? 'Muito barulho: encoste o celular no instrumento ou use “Uma corda”' : 'Muito barulho: encoste o celular no corpo do instrumento';
+  else if(lastRms<0.002) t='Não estou ouvindo — aproxime o instrumento do microfone';
+  else t='Toque uma corda de cada vez e deixe soar';
+  if(detailEl.textContent!==t) detailEl.textContent=t;
 }
 
 /* ---------- Tema e retorno ao CifraPalco ---------- */
