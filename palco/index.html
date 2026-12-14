@@ -1395,7 +1395,41 @@
   <div id="toast-notification" role="status" aria-live="polite" class="hidden fixed top-[calc(3.6rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] text-center px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-bold text-xs shadow-xl transition"></div>
 
   <!-- Código do app em base64url (só letras, números, - e _): não é afetado por cópia/colagem nem pelo servidor. -->
-  <script type="text/plain" id="cp-code" data-bytes="393844" data-sum="31405446">
+  <script id="cp-palco-store">/* lz-string 1.5.0 | MIT License | Copyright (c) 2013 pieroxy | https://github.com/pieroxy/lz-string */
+var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",n="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$",e={};function t(r,o){if(!e[r]){e[r]={};for(var n=0;n<r.length;n++)e[r][r.charAt(n)]=n}return e[r][o]}var i={compressToBase64:function(r){if(null==r)return"";var n=i._compress(r,6,function(r){return o.charAt(r)});switch(n.length%4){default:case 0:return n;case 1:return n+"===";case 2:return n+"==";case 3:return n+"="}},decompressFromBase64:function(r){return null==r?"":""==r?null:i._decompress(r.length,32,function(n){return t(o,r.charAt(n))})},compressToUTF16:function(o){return null==o?"":i._compress(o,15,function(o){return r(o+32)})+" "},decompressFromUTF16:function(r){return null==r?"":""==r?null:i._decompress(r.length,16384,function(o){return r.charCodeAt(o)-32})},compressToUint8Array:function(r){for(var o=i.compress(r),n=new Uint8Array(2*o.length),e=0,t=o.length;e<t;e++){var s=o.charCodeAt(e);n[2*e]=s>>>8,n[2*e+1]=s%256}return n},decompressFromUint8Array:function(o){if(null==o)return i.decompress(o);for(var n=new Array(o.length/2),e=0,t=n.length;e<t;e++)n[e]=256*o[2*e]+o[2*e+1];var s=[];return n.forEach(function(o){s.push(r(o))}),i.decompress(s.join(""))},compressToEncodedURIComponent:function(r){return null==r?"":i._compress(r,6,function(r){return n.charAt(r)})},decompressFromEncodedURIComponent:function(r){return null==r?"":""==r?null:(r=r.replace(/ /g,"+"),i._decompress(r.length,32,function(o){return t(n,r.charAt(o))}))},compress:function(o){return i._compress(o,16,function(o){return r(o)})},_compress:function(r,o,n){if(null==r)return"";var e,t,i,s={},u={},a="",p="",c="",l=2,f=3,h=2,d=[],m=0,v=0;for(i=0;i<r.length;i+=1)if(a=r.charAt(i),Object.prototype.hasOwnProperty.call(s,a)||(s[a]=f++,u[a]=!0),p=c+a,Object.prototype.hasOwnProperty.call(s,p))c=p;else{if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++),s[p]=f++,c=String(a)}if(""!==c){if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++)}for(t=2,e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;for(;;){if(m<<=1,v==o-1){d.push(n(m));break}v++}return d.join("")},decompress:function(r){return null==r?"":""==r?null:i._decompress(r.length,32768,function(o){return r.charCodeAt(o)})},_decompress:function(o,n,e){var t,i,s,u,a,p,c,l=[],f=4,h=4,d=3,m="",v=[],g={val:e(0),position:n,index:1};for(t=0;t<3;t+=1)l[t]=t;for(s=0,a=Math.pow(2,2),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 2:return""}for(l[3]=c,i=c,v.push(c);;){if(g.index>o)return"";for(s=0,a=Math.pow(2,d),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(c=s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 2:return v.join("")}if(0==f&&(f=Math.pow(2,d),d++),l[c])m=l[c];else{if(c!==h)return null;m=i+i.charAt(0)}v.push(m),l[h++]=i+m.charAt(0),i=m,0==--f&&(f=Math.pow(2,d),d++)}}};return i}();"function"==typeof define&&define.amd?define(function(){return LZString}):"undefined"!=typeof module&&null!=module?module.exports=LZString:"undefined"!=typeof angular&&null!=angular&&angular.module("LZString",[]).factory("LZString",function(){return LZString});
+(function(){
+  /* App de palco: guarda o banco comprimido para caber no limite do iPhone (cerca de 5 MB). */
+  var KEY='cifrapalco_db_persistent', ZKEY=KEY+'__z', BK='cifrapalco_db_backup';
+  var LS; try { LS = window.localStorage; } catch (e) { return; }
+  if (!LS || typeof LZString === 'undefined') return;
+  var S=Storage.prototype, oget=S.getItem, oset=S.setItem, orem=S.removeItem, cache=null;
+  S.getItem=function(k){
+    if (this===LS) {
+      if (k===KEY) {
+        if (cache!==null) return cache;
+        var z=oget.call(this,ZKEY);
+        if (z) { try { var v=LZString.decompressFromUTF16(z); if (v) { cache=v; return v; } } catch (e) {} }
+        return oget.call(this,KEY);
+      }
+      if (k===BK) return null;
+    }
+    return oget.call(this,k);
+  };
+  S.setItem=function(k,v){
+    if (this===LS) {
+      if (k===KEY) { v=String(v); oset.call(this,ZKEY,LZString.compressToUTF16(v)); cache=v; try { orem.call(this,KEY); } catch (e) {} return; }
+      if (k===BK) { try { orem.call(this,BK); } catch (e) {} return; }
+    }
+    return oset.call(this,k,v);
+  };
+  S.removeItem=function(k){
+    if (this===LS && k===KEY) { cache=null; try { orem.call(this,ZKEY); } catch (e) {} }
+    return orem.call(this,k);
+  };
+  window.__cpPalcoStore = 'lz1';
+})();
+</script>
+<script type="text/plain" id="cp-code" data-bytes="393844" data-sum="31405446">
 CiAgICAvLyA9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiAgICAvLyAx
 LiBDT05TVEFOVEVTIE1VU0lDQUlTICYgQ0FUw4FMT0dPIElOSUNJQUwKICAgIC8vID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09
 PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KICAgIGNvbnN0IE5PVEVTX1NIQVJQID0gWydDJywgJ0MjJywgJ0QnLCAnRCMnLCAnRScsICdGJywg
@@ -6849,7 +6883,7 @@ dWU7Cg
 #cp-palco-card h3{margin:0 0 4px;font-size:15px;font-weight:800}
 #cp-palco-card p{margin:0;font-size:13px;line-height:1.45;opacity:.9}
 #cp-palco-card .cpp-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#cp-palco-card button{min-height:44px;padding:0 16px;border:0;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer}
+#cp-palco-card button,#cp-palco-card label.cpp-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:0;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer}
 #cp-palco-card .cpp-main{background:#FBBF24;color:#0f172a}
 #cp-palco-card .cpp-sec{background:rgba(148,163,184,.22);color:inherit}
 #cp-palco-card .cpp-small{font-size:12px;opacity:.75;margin-top:8px}
@@ -6858,11 +6892,11 @@ dWU7Cg
 #cp-palco-net i{width:8px;height:8px;border-radius:50%;display:inline-block}
 @media print{#cp-palco-card{display:none!important}}
 </style>
-<input type="file" id="cp-palco-file" accept=".json,application/json,text/plain" style="display:none">
+<input type="file" id="cp-palco-file" style="position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0" tabindex="-1" aria-hidden="true">
 <script id="cp-palco-js">
 (function(){
   'use strict';
-  var PALCO_VERSION = '2026.12.14-palco1';
+  var PALCO_VERSION = '2026.12.14-palco2';
   var STORE = 'cifrapalco_db_persistent';
   var META = 'cp_palco_meta';
   var DATA_KEYS = ['songs', 'setlists', 'deleted', 'plays', 'vocab'];
@@ -6956,7 +6990,7 @@ dWU7Cg
   function onFile(ev){
     var f = ev.target.files && ev.target.files[0];
     if (!f) return;
-    readFile(f).then(function(t){ loadFromText(t, f.name); }).catch(function(){ toast('Não consegui abrir o arquivo.'); });
+    readFile(f).then(function(t){ try { ev.target.value = ''; } catch (e) {} loadFromText(t, f.name); }).catch(function(){ toast('Não consegui abrir o arquivo.'); });
   }
 
   /* ---------- tela ---------- */
@@ -6970,17 +7004,19 @@ dWU7Cg
     if (!card) { card = document.createElement('div'); card.id = 'cp-palco-card'; card.className = 'no-print'; home.parentNode.insertBefore(card, home); }
     var c = counts(), m = meta();
     card.classList.toggle('cpp-empty', c.empty);
+    var iosTab = (navigator.standalone === false);
+    var hint = iosTab ? '<p class="cpp-small" style="opacity:1;font-weight:700">Você está no Safari. Primeiro toque em Compartilhar &gt; Adicionar à Tela de Início e abra pelo ícone. As músicas carregadas aqui no Safari não aparecem no ícone.</p>' : '';
     if (c.empty) {
-      card.innerHTML = '<h3>App de palco: carregue suas músicas</h3>' +
+      card.innerHTML = '<h3>App de palco: carregue suas músicas</h3>' + hint +
         '<p>Este app abre e mostra suas cifras e repertórios mesmo sem internet. Antes, ele precisa receber as músicas uma vez.</p>' +
-        '<p class="cpp-small">Toque em Carregar músicas e escolha o arquivo <b>cifrapalco-db.json</b> na pasta <b>CifraPalco</b> do Google Drive (no iPhone: Arquivos &gt; Drive).</p>' +
-        '<div class="cpp-row"><button type="button" class="tap cpp-main" onclick="cpPalcoPick()">Carregar músicas</button></div>';
+        '<p class="cpp-small">Toque em Carregar músicas e escolha o arquivo <b>cifrapalco-db.json</b> (pasta CifraPalco do Google Drive; no iPhone o Drive só aparece em Arquivos se o app Google Drive estiver instalado) ou um backup .json baixado pelo menu do app principal.</p>' +
+        '<div class="cpp-row"><label for="cp-palco-file" class="tap cpp-btn cpp-main">Carregar músicas</label></div>';
     } else {
       card.innerHTML = '<h3>App de palco</h3>' +
         '<p>' + c.songs + (c.songs === 1 ? ' música e ' : ' músicas e ') + c.setlists + (c.setlists === 1 ? ' repertório' : ' repertórios') + ' guardados neste aparelho' + (m && m.at ? ', carregados em ' + esc(fmtDate(m.at)) : '') + '.</p>' +
         netLine() +
         '<p class="cpp-small">O que você mudar aqui fica só neste aparelho e não vai para o Drive. Para trazer mudanças feitas no app principal, toque em Atualizar músicas e escolha de novo o cifrapalco-db.json.</p>' +
-        '<div class="cpp-row"><button type="button" class="tap cpp-sec" onclick="cpPalcoPick()">Atualizar músicas</button></div>';
+        '<div class="cpp-row"><label for="cp-palco-file" class="tap cpp-btn cpp-sec">Atualizar músicas</label></div>';
     }
   }
   function status(){
