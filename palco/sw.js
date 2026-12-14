@@ -1,8 +1,9 @@
 // Service worker do Palco Offline · Assado & Música
 // Página e arquivos: cache primeiro (abre na hora, com ou sem sinal) e atualiza em segundo plano.
 // Fontes do Google: guardadas no primeiro uso.
-const CACHE = 'palco-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'palco-v3';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
+  './afinador.html', './afinador.css', './afinador-mark.svg'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
@@ -23,7 +24,10 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate' && url.origin === location.origin) {
+  // O afinador abre dentro do app (quadro na mesma página): serve o próprio arquivo, não a tela principal.
+  const scopePath = new URL(self.registration.scope).pathname;
+  const isTuner = url.origin === location.origin && url.pathname === scopePath + 'afinador.html';
+  if (req.mode === 'navigate' && url.origin === location.origin && !isTuner) {
     e.respondWith(caches.match('./index.html').then(hit => {
       const net = refresh(req, './index.html').catch(() => null);
       if (hit) { e.waitUntil(net); return hit; }
