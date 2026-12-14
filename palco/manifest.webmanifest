@@ -1,6 +1,6 @@
 {
-  "name": "Palco · Assado & Música",
-  "short_name": "Palco A&M",
+  "name": "Palco Offline",
+  "short_name": "Palco Offline",
   "description": "Cifras e repertórios do Assado & Música, funcionando sem internet.",
   "start_url": "./",
   "scope": "./",
@@ -9,7 +9,17 @@
   "theme_color": "#0F172A",
   "lang": "pt-BR",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }

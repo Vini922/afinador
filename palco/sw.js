@@ -1,7 +1,7 @@
-// Service worker do app de palco · Assado & Música
+// Service worker do Palco Offline · Assado & Música
 // Página e arquivos: cache primeiro (abre na hora, com ou sem sinal) e atualiza em segundo plano.
 // Fontes do Google: guardadas no primeiro uso.
-const CACHE = 'palco-v1';
+const CACHE = 'palco-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
