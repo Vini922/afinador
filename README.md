@@ -6,7 +6,18 @@ Afinador para violão, violão 12 cordas, baixo (4 e 5 cordas) e ukulele.
 
 Funciona offline como app instalado (PWA) no iPhone, iPad e Mac.
 
-**Instalar:** abra https://vini922.github.io/afinador/ no Safari → Compartilhar → Adicionar à Tela de Início.
+## Endereços (desde 14/12/2026)
+
+Tudo fica na pasta `CifraPalcoOffline/`:
+
+- **Palco Offline** (cifras e repertórios sem internet): https://vini922.github.io/afinador/CifraPalcoOffline/
+- **Afinador**: https://vini922.github.io/afinador/CifraPalcoOffline/afinador.html
+- `afinador-palco.html` é a cópia em ciano que abre dentro do Palco Offline.
+
+Os endereços antigos continuam funcionando e só levam aos novos: `/afinador/` → afinador (com os mesmos parâmetros) e `/afinador/palco/` → Palco Offline.
+Nenhuma cifra ou repertório fica no repositório: as músicas são carregadas no aparelho a partir do arquivo `cifrapalco-db.json`.
+
+**Instalar:** abra o endereço desejado no Safari → Compartilhar → Adicionar à Tela de Início.
 
 ## Integração (CifraPalco)
 
@@ -23,13 +34,13 @@ Parâmetros de URL:
 Abrir em nova aba (recomendado — o microfone sempre funciona):
 
 ```html
-<a href="https://vini922.github.io/afinador/?inst=violao&tuning=Drop%20D" target="_blank" rel="noopener">Afinador</a>
+<a href="https://vini922.github.io/afinador/CifraPalcoOffline/afinador.html?inst=violao&tuning=Drop%20D" target="_blank" rel="noopener">Afinador</a>
 ```
 
 Incorporar via iframe (o microfone só funciona se a página que contém o iframe também tiver permissão de microfone):
 
 ```html
-<iframe src="https://vini922.github.io/afinador/?embed=1&inst=violao"
+<iframe src="https://vini922.github.io/afinador/CifraPalcoOffline/afinador.html?embed=1&inst=violao"
         allow="microphone; screen-wake-lock" style="width:100%;height:640px;border:0"></iframe>
 ```
 
