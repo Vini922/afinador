@@ -7015,7 +7015,7 @@ dWU7Cg
 
   var tries = 0;
   function boot(){
-    if (!window.__cifraPalcoReady || typeof updateCloudStatus !== 'function' || !window.appState) {
+    if (!window.__cifraPalcoReady || typeof updateCloudStatus !== 'function' || typeof appState === 'undefined') {
       if (++tries < 400) { setTimeout(boot, 50); return; }
     }
     try {
