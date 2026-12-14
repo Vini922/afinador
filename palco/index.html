@@ -6977,7 +6977,7 @@ dWU7Cg
         '<div class="cpp-row"><button type="button" class="tap cpp-main" onclick="cpPalcoPick()">Carregar músicas</button></div>';
     } else {
       card.innerHTML = '<h3>App de palco</h3>' +
-        '<p>' + c.songs + ' músicas e ' + c.setlists + ' repertórios guardados neste aparelho' + (m && m.at ? ', carregados em ' + esc(fmtDate(m.at)) : '') + '.</p>' +
+        '<p>' + c.songs + (c.songs === 1 ? ' música e ' : ' músicas e ') + c.setlists + (c.setlists === 1 ? ' repertório' : ' repertórios') + ' guardados neste aparelho' + (m && m.at ? ', carregados em ' + esc(fmtDate(m.at)) : '') + '.</p>' +
         netLine() +
         '<p class="cpp-small">O que você mudar aqui fica só neste aparelho e não vai para o Drive. Para trazer mudanças feitas no app principal, toque em Atualizar músicas e escolha de novo o cifrapalco-db.json.</p>' +
         '<div class="cpp-row"><button type="button" class="tap cpp-sec" onclick="cpPalcoPick()">Atualizar músicas</button></div>';
