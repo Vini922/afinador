@@ -7111,6 +7111,176 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && tunerBox && !tunerBox.hidden) closeTuner(); });
 })();
 </script>
+<script id="cp-fonte-js">
+(function(){
+  'use strict';
+  /* Letra maior de verdade (15/12/2026).
+     Antes: se a linha mais longa nao cabia na tela, a letra encolhia ate caber, e o A+ so mudava o numero.
+     Agora: quando voce escolhe um tamanho (A-/A+), ele vale. As linhas que nao cabem quebram em duas,
+     com cada acorde em cima da mesma silaba. Tablaturas (linhas de -----) so encolhem, para nao desalinhar.
+     Sem tamanho escolhido (Padrao), continua como antes: a letra encolhe para caber. */
+  if (window.__cpFonte) return;
+  var tries = 0;
+  function $i(id){ return document.getElementById(id); }
+  function log(e){ try { console.error('cpFonte', e); } catch (_) {} }
+  function ready(){
+    return typeof applyCifraFontSize === 'function' && typeof baseFontSize === 'function' &&
+      typeof getMonoCharRatio === 'function' && typeof chordLineHtml === 'function' &&
+      typeof escapeHtml === 'function' && typeof findSong === 'function' && typeof colsOn === 'function';
+  }
+  function chosen(){
+    var s = findSong(viewState.activeSongId);
+    return !!((s && s.fontSize) || appState.fontSize);
+  }
+  function isTab(t){
+    var x = String(t || '').trim();
+    if (x.length < 8) return false;
+    var dashes = x.replace(/[^-]/g, '').length;
+    return (/-{3,}/.test(x) && /\|/.test(x)) || dashes >= x.length * 0.4;
+  }
+  function plain(el){
+    if (!el || el.tagName !== 'DIV' || el.children.length) return false;
+    if (el.classList.contains('chord-line')) return false;
+    var t = el.textContent;
+    return t !== '\u00a0' && t !== '';
+  }
+  function word(ch){ return ch !== undefined && ch !== ' ' && ch !== '\t'; }
+  function lead(s){ var m = s.match(/^ */); return m ? m[0].length : 0; }
+  function rtrim(s){ return s.replace(/\s+$/, ''); }
+  // Onde cortar: o maior ponto ate "cols" que nao parte palavra nem acorde
+  function findBreak(c, l, cols){
+    var min = Math.max(1, Math.floor(cols * 0.35)), b;
+    for (b = cols; b >= min; b--) {
+      if (word(c[b - 1]) && word(c[b])) continue;
+      if (word(l[b - 1]) && word(l[b])) continue;
+      if (l[b] === ' ' || l[b] === undefined || !l.trim()) return b;
+    }
+    for (b = cols; b >= min; b--) {
+      if (word(c[b - 1]) && word(c[b])) continue;
+      if (word(l[b - 1]) && word(l[b])) continue;
+      return b;
+    }
+    for (b = cols; b >= 1; b--) { if (!(word(c[b - 1]) && word(c[b]))) return b; }
+    return cols;
+  }
+  function splitPair(c, l, cols){
+    var out = [], guard = 0;
+    while (Math.max(rtrim(c).length, rtrim(l).length) > cols && guard++ < 50) {
+      var b = findBreak(c, l, cols);
+      out.push([rtrim(c.slice(0, b)), rtrim(l.slice(0, b))]);
+      c = c.slice(b); l = l.slice(b);
+      var k = Infinity;
+      if (c.trim()) k = Math.min(k, lead(c));
+      if (l.trim()) k = Math.min(k, lead(l));
+      if (k === Infinity) { c = ''; l = ''; break; }
+      c = c.slice(Math.min(k, c.length)); l = l.slice(Math.min(k, l.length));
+    }
+    if (c.trim() || l.trim()) out.push([rtrim(c), rtrim(l)]);
+    return out;
+  }
+  function piece(cls, html, line){
+    return '<div class="' + cls + '"' + (line != null ? ' data-line="' + line + '"' : '') + '>' + html + '</div>';
+  }
+  function replaceWith(els, html){
+    var tmp = document.createElement('div'); tmp.innerHTML = html;
+    var first = els[0], parent = first.parentNode;
+    while (tmp.firstChild) parent.insertBefore(tmp.firstChild, first);
+    for (var i = 0; i < els.length; i++) parent.removeChild(els[i]);
+  }
+  function wrapBody(body, cols, size, avail, ratio){
+    var kids = Array.prototype.slice.call(body.children), changed = false;
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      // Tablatura: o bloco inteiro encolhe junto, sem quebrar
+      if (plain(el) && isTab(el.textContent)) {
+        var j = i, maxT = 0;
+        while (j < kids.length && plain(kids[j]) && isTab(kids[j].textContent)) { maxT = Math.max(maxT, rtrim(kids[j].textContent).length); j++; }
+        if (maxT > cols) {
+          var fs = Math.max(8, Math.floor(avail / (maxT * ratio) * 10) / 10);
+          for (var t = i; t < j; t++) { kids[t].style.fontSize = fs + 'px'; kids[t].classList.add('cp-wl'); }
+          changed = true;
+        }
+        i = j - 1; continue;
+      }
+      if (el.classList.contains('chord-line') && !el.querySelector('.section-tag')) {
+        var c = el.textContent, nx = kids[i + 1], pair = plain(nx) && !isTab(nx.textContent);
+        var l = pair ? nx.textContent : '';
+        if (Math.max(rtrim(c).length, rtrim(l).length) <= cols) { if (pair) i++; continue; }
+        var parts = splitPair(c, l, cols), html = '';
+        var cl = el.getAttribute('data-line'), ll = pair ? nx.getAttribute('data-line') : null, lcls = pair ? (nx.className || '') : '';
+        for (var p = 0; p < parts.length; p++) {
+          if (parts[p][0].trim()) html += piece('chord-line cp-wl', chordLineHtml(parts[p][0]), p === 0 ? cl : null);
+          if (pair && parts[p][1].trim()) html += piece((lcls + ' cp-wl').trim(), escapeHtml(parts[p][1]), p === 0 ? ll : null);
+        }
+        replaceWith(pair ? [el, nx] : [el], html); changed = true;
+        if (pair) i++;
+        continue;
+      }
+      if (plain(el) && rtrim(el.textContent).length > cols) {
+        var lp = splitPair('', el.textContent, cols), h2 = '', cls = el.className || '', dl = el.getAttribute('data-line');
+        for (var q = 0; q < lp.length; q++) if (lp[q][1].trim()) h2 += piece((cls + ' cp-wl').trim(), escapeHtml(lp[q][1]), q === 0 ? dl : null);
+        replaceWith([el], h2); changed = true;
+      }
+    }
+    return changed;
+  }
+  function unwrap(body){
+    if (!body || !body.getAttribute('data-cp-wrap')) return;
+    if (body.__cpWrapped != null && body.innerHTML === body.__cpWrapped && body.__cpRaw != null) body.innerHTML = body.__cpRaw;
+    body.removeAttribute('data-cp-wrap'); body.__cpRaw = body.__cpWrapped = null;
+  }
+  function skipMode(body){
+    return body.classList.contains('cp2-trside') || !!body.querySelector('.w, .gap, .cp2-trpair');
+  }
+  function wrapIfNeeded(body){
+    if (!body || viewState.currentView !== 'stage' || !chosen() || skipMode(body)) return;
+    if (document.body.classList.contains('print-song')) return;
+    var base = baseFontSize(), cur = parseFloat(body.style.fontSize) || base;
+    if (cur >= base - 0.05) return; // nada foi encolhido
+    var ratio = getMonoCharRatio(body);
+    var avail = (colsOn() && typeof columnsGeometry === 'function' ? columnsGeometry(body).colPx : body.clientWidth) - 4;
+    if (!(avail > 0)) return;
+    var cols = Math.floor(avail / (base * ratio));
+    if (cols < 8) return;
+    body.style.fontSize = base + 'px';
+    var raw = body.innerHTML, changed = false;
+    // etiquetas como [Intro] ocupam um pouco mais que as letras: se ainda sobrar para o lado, corta um pouco antes
+    for (var k = 0; k < 4; k++) {
+      if (k) body.innerHTML = raw;
+      changed = wrapBody(body, cols - k * 2, base, avail, ratio);
+      if (colsOn() || body.scrollWidth <= body.clientWidth + 1) break;
+    }
+    if (changed) {
+      body.__cpRaw = raw; body.__cpWrapped = body.innerHTML; body.setAttribute('data-cp-wrap', '1');
+    }
+    var pct = $i('font-size-percent');
+    if (pct) { pct.textContent = Math.round(base / 15 * 100) + '%'; pct.title = ''; }
+  }
+  function install(){
+    if (window.__cpFonte) return;
+    window.__cpFonte = true;
+    var prev = applyCifraFontSize;
+    applyCifraFontSize = function(){
+      var body = $i('stage-cifra-body');
+      try { unwrap(body); } catch (e) { log(e); }
+      var r = prev.apply(this, arguments);
+      try { wrapIfNeeded(body); } catch (e) { log(e); }
+      return r;
+    };
+    window.addEventListener('beforeprint', function(){ try { unwrap($i('stage-cifra-body')); } catch (e) { log(e); } });
+    window.addEventListener('afterprint', function(){ try { applyCifraFontSize(); } catch (e) { log(e); } });
+    try { if (viewState.currentView === 'stage') applyCifraFontSize(); } catch (e) { log(e); }
+  }
+  function boot(){
+    if (window.__cpFonte) return;
+    tries++;
+    // espera os outros ajustes (tela cheia etc.) entrarem primeiro, para esta camada ficar por cima
+    if (ready() && (window.__cpUx || tries > 150)) { install(); return; }
+    if (tries < 600) setTimeout(boot, 100);
+  }
+  boot();
+})();
+</script>
 </body>
 </html>
 <!-- FIM DO ARQUIVO CIFRAPALCO -->
