@@ -7773,7 +7773,12 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   var gDown = 0;                       // quando o Google falhou (tenta de novo depois de 2 min)
   function offline(){ return navigator.onLine === false; }
   function useGoogle(){ return vozPref() === 'google' && !offline() && (Date.now() - gDown > 120000); }
-  function gUrl(t){ return 'https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=' + encodeURIComponent(t); }
+  // o mesmo servico do Google que ja traduz as linhas (translate.googleapis.com); o outro endereco e reserva
+  var G_URLS = ['https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=en&q=',
+                'https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q='];
+  var gHost = 0;
+  function gUrl(t){ return G_URLS[gHost] + encodeURIComponent(t); }
+  function gNext(){ if (gHost < G_URLS.length - 1) { gHost++; return true; } gHost = 0; return false; }
   var gEl = null;
   function gAudio(){
     if (!gEl) { gEl = new Audio(); gEl.preload = 'auto'; try { gEl.setAttribute('playsinline', ''); } catch (e) {} }
@@ -7872,6 +7877,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     mark(it.n); sync();
   }
   function gFail(i){
+    if (gNext() && play.state === 'playing') { halt(); play.state = 'playing'; gFrom(i); return; }
     gDown = Date.now();
     showToast(offline() ? 'Sem internet: usando a voz do aparelho.' : 'A voz do Google não respondeu agora: usando a voz do aparelho.');
     halt(); play.state = 'playing';
@@ -7957,7 +7963,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     gSet(a, text.slice(0, 190), r);
     a.onplaying = function(){ ok = true; };
     a.onended = null;
-    a.onerror = function(){ if (t !== sayTok) return; gDown = Date.now(); dev(); };
+    a.onerror = function(){ if (t !== sayTok) return; if (gNext()) { say(text, r); return; } gDown = Date.now(); dev(); };
     var p; try { p = a.play(); } catch (e) { dev(); return; }
     if (p && p.catch) p.catch(function(err){ if (t === sayTok && !(err && err.name === 'AbortError')) { gDown = Date.now(); dev(); } });
     setTimeout(function(){ if (t === sayTok && !ok && a.paused) { gDown = Date.now(); try { a.pause(); } catch (e) {} dev(); } }, 8000);
@@ -8063,7 +8069,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
       if (act === 'stop') { stop(); return; }
       if (t.hasAttribute('data-show')) { var v = t.getAttribute('data-show') === '1'; if (v !== isOn()) setOn(v, true); return; }
       if (t.hasAttribute('data-voz')) {
-        sset('cp_pron_voz', t.getAttribute('data-voz')); gDown = 0;
+        sset('cp_pron_voz', t.getAttribute('data-voz')); gDown = 0; gHost = 0;
         if (play.state === 'playing') speakFrom(play.i); else { if (play.state === 'paused') stop(); renderPop(); }
         return;
       }
@@ -8118,7 +8124,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   }
   function install(){
     if (window.__cpPron) return;
-    window.__cpPron = '2026.12.15d';
+    window.__cpPron = '2026.12.15e';
     var st = document.createElement('style'); st.id = 'cp-pron-css'; st.textContent = CSS; document.head.appendChild(st);
     var orig = renderCifraBodyHtml;
     renderCifraBodyHtml = function(content, semitones, preferFlat, lyricsOnly, opts){
