@@ -8180,6 +8180,56 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   boot();
 })();
 
+/* Pedido 11 (15/12/2026): o botao de rolagem automatica usava o mesmo ▶ dos botoes de ouvir e confundia.
+   Agora ele mostra um icone de rolar (folha com seta para baixo) e a palavra "Rolar"; rolando, mostra pausa e "Pausar".
+   Vale para os dois apps (o principal carrega este mesmo arquivo). */
+(function(){
+  'use strict';
+  if (window.__cpRolarIcon) return;
+  var ICO_ROLAR = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M5 4h9"/><path d="M5 8h9"/><path d="M5 12h5"/><path d="M17 5v13"/><path d="M13 14.5l4 4 4-4"/></svg>';
+  var ICO_PAUSA = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
+  function css(){
+    if (document.getElementById('cp-rolar-css')) return;
+    var st = document.createElement('style'); st.id = 'cp-rolar-css';
+    st.textContent = '#dock-play{flex-direction:column;gap:1px;line-height:1}#dock-play .cp-rl{font:800 10px/1 system-ui,-apple-system,sans-serif;letter-spacing:.02em}' +
+      '#dock-play svg,.cp-rolar-ico svg{display:block}.cp-rolar-ico{display:inline-flex;align-items:center;justify-content:center}' +
+      '#floating-autoscroll-btn svg,#autoscroll-toggle-btn svg,#scroll-bar-play svg{width:18px;height:18px}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function paint(on){
+    on = !!on;
+    var dp = document.getElementById('dock-play');
+    if (dp) dp.innerHTML = (on ? ICO_PAUSA : ICO_ROLAR) + '<span class="cp-rl">' + (on ? 'Pausar' : 'Rolar') + '</span>';
+    ['autoscroll-toggle-btn', 'scroll-bar-play', 'floating-autoscroll-icon'].forEach(function(id){
+      var el = document.getElementById(id); if (!el) return;
+      el.innerHTML = '<span class="cp-rolar-ico">' + (on ? ICO_PAUSA : ICO_ROLAR) + '</span>';
+    });
+  }
+  function running(){
+    var dp = document.getElementById('dock-play');
+    return !!(dp && dp.classList.contains('playing'));
+  }
+  var tries = 0;
+  function boot(){
+    tries++;
+    if (typeof updateAutoScrollButtonsUI !== 'function' || !document.body) { if (tries < 600) setTimeout(boot, 100); return; }
+    if (window.__cpRolarIcon) return;
+    window.__cpRolarIcon = '2026.12.15';
+    css();
+    var orig = updateAutoScrollButtonsUI;
+    try {
+      updateAutoScrollButtonsUI = function(isRunning){
+        var r = orig.apply(this, arguments);
+        try { paint(isRunning); } catch (e) {}
+        return r;
+      };
+    } catch (e) {}
+    paint(running());
+  }
+  boot();
+})();
+
 </script>
 <script id="cp-trad-js">
 (function(){
