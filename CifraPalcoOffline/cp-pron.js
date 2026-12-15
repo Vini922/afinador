@@ -495,7 +495,7 @@
     '.cp-pron-tip{margin:2px 6px 8px;font-size:12px;opacity:.75}' +
     '#stage-cifra-body .pron-line[data-pl]{cursor:pointer;border-radius:6px}' +
     '#stage-cifra-body .cp-pron-now{background:rgba(34,197,94,.18);border-radius:6px;box-shadow:0 0 0 3px rgba(34,197,94,.18)}' +
-    '#cp-pron-bar{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:57;display:none;align-items:center;gap:8px;max-width:calc(100% - 110px);' +
+    '#cp-pron-bar{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:59;display:none;align-items:center;gap:8px;max-width:calc(100% - 110px);' +
       'padding:6px 8px;border-radius:999px;background:#14532d;color:#ecfdf5;box-shadow:0 6px 20px rgba(0,0,0,.35);font:600 13px/1.2 system-ui,sans-serif}' +
     '#cp-pron-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#cp-pron-bar button{width:36px;height:36px;flex:0 0 36px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:inherit;font-size:14px;cursor:pointer}' +
@@ -508,7 +508,7 @@
   }
   function install(){
     if (window.__cpPron) return;
-    window.__cpPron = '2026.12.15b';
+    window.__cpPron = '2026.12.15c';
     var st = document.createElement('style'); st.id = 'cp-pron-css'; st.textContent = CSS; document.head.appendChild(st);
     var orig = renderCifraBodyHtml;
     renderCifraBodyHtml = function(content, semitones, preferFlat, lyricsOnly, opts){
