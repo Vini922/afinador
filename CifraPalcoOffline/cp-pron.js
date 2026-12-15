@@ -362,25 +362,28 @@
   function finish(){ clearTimeout(play.dog); play.state = 'idle'; play.single = false; mark(null); sync(); }
 
   /* barrinha que aparece enquanto le: pausar / continuar / parar */
-  var bar = null;
+  var bar = null, barTxt = null, barBtn = null, lastState = 'idle';
   function sync(){
     syncBtn();
-    if (pop) renderPop();
+    if (pop && play.state !== lastState) renderPop();   // so redesenha o painel quando muda o estado (nao a cada verso)
+    lastState = play.state;
     var show = play.state !== 'idle' && !play.single;
     if (!show) { if (bar) bar.style.display = 'none'; return; }
     if (!bar) {
       bar = document.createElement('div'); bar.id = 'cp-pron-bar'; bar.className = 'no-print';
+      bar.innerHTML = '<button type="button" class="tap" data-pa="toggle"></button><span></span><button type="button" class="tap" data-pa="stop" aria-label="Parar">■</button>';
+      barBtn = bar.firstChild; barTxt = bar.children[1];
       bar.addEventListener('click', on(function(e){
         var b = e.target && e.target.closest ? e.target.closest('[data-pa]') : null; if (!b) return;
         var a = b.getAttribute('data-pa');
-        if (a === 'pause') pause(); else if (a === 'go') resume(); else if (a === 'stop') stop();
+        if (a === 'stop') stop(); else if (play.state === 'playing') pause(); else resume();
       }));
       document.body.appendChild(bar);
     }
     var playing = play.state === 'playing';
-    bar.innerHTML = '<button type="button" class="tap" data-pa="' + (playing ? 'pause' : 'go') + '" aria-label="' + (playing ? 'Pausar' : 'Continuar') + '">' + (playing ? '❚❚' : '▶') + '</button>' +
-      '<span>' + (playing ? 'Ouvindo' : 'Pausado') + ' · linha ' + (play.i + 1) + ' de ' + play.list.length + '</span>' +
-      '<button type="button" class="tap" data-pa="stop" aria-label="Parar">■</button>';
+    barBtn.textContent = playing ? '❚❚' : '▶';
+    barBtn.setAttribute('aria-label', playing ? 'Pausar' : 'Continuar');
+    barTxt.textContent = (playing ? 'Ouvindo' : 'Pausado') + ' · linha ' + (play.i + 1) + ' de ' + play.list.length;
     bar.style.display = 'flex';
   }
 
