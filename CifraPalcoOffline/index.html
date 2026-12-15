@@ -7281,6 +7281,223 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   boot();
 })();
 </script>
+<script id="cp-pinca-js">
+(function(){
+  'use strict';
+  /* Letra maior com os dedos (15/12/2026).
+     Na tela da musica, abrir ou fechar dois dedos sobre a cifra muda o tamanho da letra,
+     o mesmo valor do A-/A+ (respeita "Vale para: Todas as musicas / So esta").
+     So a letra muda (a pagina nao da zoom). Enquanto os dedos estao na tela, a letra cresce na hora
+     e um aviso mostra o tamanho; ao soltar, grava o tamanho e redesenha (linhas longas quebram de novo).
+     A linha que estava entre os dedos fica no mesmo lugar, e a rolagem automatica continua se estava ligada.
+     No computador, o gesto de pinca do trackpad (ou Ctrl + roda do mouse) faz o mesmo. */
+  if (window.__cpPinca) return;
+  var MIN = 11, MAX = 36, tries = 0;
+  function $i(id){ return document.getElementById(id); }
+  function log(e){ try { console.error('cpPinca', e); } catch (_) {} }
+  function ready(){
+    return typeof changeFontSize === 'function' && typeof baseFontSize === 'function' &&
+      typeof viewState === 'object' && typeof findSong === 'function' && !!$i('stage-scroll-container');
+  }
+  function clamp(v){ return Math.max(MIN, Math.min(MAX, v)); }
+  function onStage(){ return viewState.currentView === 'stage' && !!findSong(viewState.activeSongId); }
+  function inLyrics(t){
+    var sc = $i('stage-scroll-container');
+    return !!(sc && t && t.nodeType === 1 && sc.contains(t) && !t.closest('#word-pop, input, textarea, select, iframe, #stage-video, .cp2-pop'));
+  }
+  function shownSize(body){ return parseFloat(body.style.fontSize) || parseFloat(getComputedStyle(body).fontSize) || baseFontSize(); }
+
+  /* aviso com o tamanho */
+  var tip = null, tipTimer = null;
+  function showTip(size, done){
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.id = 'cp-pinca-tip';
+      tip.setAttribute('role', 'status');
+      tip.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:90;pointer-events:none;' +
+        'padding:10px 18px;border-radius:999px;font:600 16px/1.2 system-ui,-apple-system,sans-serif;' +
+        'background:rgba(15,23,42,.88);color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35);white-space:nowrap;max-width:92vw;transition:opacity .25s';
+      document.body.appendChild(tip);
+    }
+    var all = false;
+    try { all = localStorage.getItem('cp_font_scope') !== 'song'; } catch (e) { all = true; }
+    tip.textContent = 'Letra ' + Math.round(size) + (done ? (all ? ' · todas as músicas' : ' · só esta música') : '');
+    tip.style.opacity = '1';
+    clearTimeout(tipTimer);
+    if (done) tipTimer = setTimeout(function(){ if (tip) tip.style.opacity = '0'; }, 1200);
+  }
+
+  /* linha que fica parada durante o gesto.
+     Uma linha da musica pode virar 2 ou 3 na tela (quebra); por isso a ancora e o grupo inteiro
+     (do elemento com data-line ate o proximo), e a posicao do dedo dentro dele em proporcao. */
+  function groups(){
+    var body = $i('stage-cifra-body'), out = [], cur = null;
+    if (!body) return out;
+    var kids = body.children;
+    for (var i = 0; i < kids.length; i++) {
+      var dl = kids[i].getAttribute('data-line');
+      if (dl != null || !cur) { cur = { line: dl, els: [] }; out.push(cur); }
+      cur.els.push(kids[i]);
+    }
+    return out;
+  }
+  function span(grp){
+    var top = Infinity, bot = -Infinity;
+    for (var i = 0; i < grp.els.length; i++) {
+      var r = grp.els[i].getBoundingClientRect();
+      if (!r.height) continue;
+      top = Math.min(top, r.top); bot = Math.max(bot, r.bottom);
+    }
+    return top === Infinity ? null : { top: top, h: bot - top };
+  }
+  function anchorAt(y){
+    var gs = groups(), best = null, idx = -1;
+    for (var i = 0; i < gs.length; i++) {
+      if (gs[i].line == null) continue;
+      var sp = span(gs[i]); if (!sp) continue;
+      best = { line: gs[i].line, sp: sp };
+      if (sp.top + sp.h >= y) break;
+    }
+    if (!best) return null;
+    var f = best.sp.h ? (y - best.sp.top) / best.sp.h : 0;
+    return { line: best.line, y: y, frac: Math.max(0, Math.min(1, f)) };
+  }
+  function keepAnchor(a){
+    if (!a) return;
+    var sc = $i('stage-scroll-container'); if (!sc) return;
+    var gs = groups();
+    for (var i = 0; i < gs.length; i++) {
+      if (gs[i].line !== a.line) continue;
+      var sp = span(gs[i]); if (!sp) return;
+      sc.scrollTop += (sp.top + sp.h * a.frac) - a.y;
+      return;
+    }
+  }
+
+  /* estado do gesto */
+  var g = null, raf = 0, suppressClickUntil = 0;
+  function begin(y){
+    var body = $i('stage-cifra-body'); if (!body) return false;
+    var start = shownSize(body);
+    g = { body: body, start: start, size: start, anchor: anchorAt(y), scrolling: !!viewState.isScrolling };
+    body.style.transition = 'none';
+    return true;
+  }
+  function preview(scale){
+    if (!g) return;
+    g.size = clamp(Math.round(g.start * scale * 2) / 2);
+    if (raf) return;
+    raf = requestAnimationFrame(function(){
+      raf = 0;
+      if (!g) return;
+      g.body.style.fontSize = g.size + 'px';
+      keepAnchor(g.anchor);
+      showTip(g.size, false);
+    });
+  }
+  function finish(){
+    if (!g) return;
+    var st = g; g = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    suppressClickUntil = Date.now() + 450;
+    var target = clamp(Math.round(st.size));
+    var delta = target - baseFontSize();
+    if (Math.abs(st.size - st.start) < 0.75) {
+      // gesto pequeno: volta ao que estava, sem gravar
+      try { applyCifraFontSize(); } catch (e) { log(e); }
+      keepAnchor(st.anchor);
+      if (tip) tip.style.opacity = '0';
+      return;
+    }
+    try {
+      changeFontSize(delta); // grava como o A-/A+ (todas ou so esta) e redesenha
+    } catch (e) { log(e); }
+    keepAnchor(st.anchor);
+    // a letra pode ser redesenhada de novo logo depois (quebra de linhas): segura a mesma linha
+    requestAnimationFrame(function(){ keepAnchor(st.anchor); });
+    setTimeout(function(){ keepAnchor(st.anchor); }, 150);
+    showTip(target, true);
+    // redesenhar para a rolagem automatica: liga de novo se estava andando
+    if (st.scrolling && !viewState.isScrolling && typeof startAutoScroll === 'function') {
+      try { startAutoScroll(); } catch (e) { log(e); }
+    }
+  }
+  function cancel(){
+    if (!g) return;
+    var st = g; g = null;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    try { applyCifraFontSize(); } catch (e) { log(e); }
+    keepAnchor(st.anchor);
+    if (tip) tip.style.opacity = '0';
+  }
+
+  /* toque com dois dedos (celular e tablet) */
+  var t0 = 0;
+  function dist(ts){ var dx = ts[0].clientX - ts[1].clientX, dy = ts[0].clientY - ts[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+  function midY(ts){ return (ts[0].clientY + ts[1].clientY) / 2; }
+  function onStart(e){
+    if (e.touches.length !== 2 || !onStage() || !inLyrics(e.target)) { if (g && e.touches.length > 2) cancel(); return; }
+    if (viewState.touchLocked) return;
+    var d = dist(e.touches); if (d < 10) return;
+    if (!g && !begin(midY(e.touches))) return;
+    t0 = d;
+    e.preventDefault();
+  }
+  function onMove(e){
+    if (!g) return;
+    if (e.touches.length !== 2) return;
+    e.preventDefault(); // a pagina nao da zoom nem rola durante o gesto
+    preview(dist(e.touches) / t0);
+  }
+  function onEnd(e){
+    if (!g) return;
+    if (e.touches.length >= 2) return;
+    if (e.cancelable) e.preventDefault();
+    finish();
+  }
+
+  /* trackpad (pinca no Mac) e Ctrl + roda */
+  var wheelTimer = null;
+  function onWheel(e){
+    if (!e.ctrlKey || !onStage() || !inLyrics(e.target)) return;
+    e.preventDefault();
+    if (!g && !begin(e.clientY)) return;
+    var dy = Math.max(-25, Math.min(25, e.deltaY)); // um clique da roda nao pula demais
+    g.wheelScale = (g.wheelScale || 1) * Math.exp(-dy / 100);
+    preview(g.wheelScale);
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(finish, 350);
+  }
+
+  function install(){
+    if (window.__cpPinca) return;
+    window.__cpPinca = true;
+    document.addEventListener('touchstart', onStart, { passive: false, capture: true });
+    document.addEventListener('touchmove', onMove, { passive: false, capture: true });
+    document.addEventListener('touchend', onEnd, { passive: false, capture: true });
+    document.addEventListener('touchcancel', function(){ cancel(); }, { passive: true, capture: true });
+    // Safari (iPhone/iPad): sem isto a pagina inteira da zoom junto
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(n){
+      document.addEventListener(n, function(e){ if (g || (onStage() && inLyrics(e.target))) e.preventDefault(); }, { passive: false, capture: true });
+    });
+    document.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    // depois do gesto, o toque de saida nao vira "toque para passar a tela"
+    document.addEventListener('click', function(e){
+      if (Date.now() < suppressClickUntil && inLyrics(e.target)) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    var sc = $i('stage-scroll-container');
+    if (sc) sc.style.touchAction = 'pan-x pan-y';
+    window.cpPinca = { preview: preview, begin: begin, finish: finish, cancel: cancel };
+  }
+  function boot(){
+    if (window.__cpPinca) return;
+    tries++;
+    if (ready() && (window.__cpFonte || tries > 150)) { install(); return; }
+    if (tries < 600) setTimeout(boot, 100);
+  }
+  boot();
+})();
+</script>
 </body>
 </html>
 <!-- FIM DO ARQUIVO CIFRAPALCO -->
