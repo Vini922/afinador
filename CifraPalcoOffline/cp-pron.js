@@ -280,7 +280,17 @@
   function gUrl(t){ return G_URLS[gHost] + encodeURIComponent(t); }
   function gNext(){ if (gHost < G_URLS.length - 1) { gHost++; return true; } gHost = 0; return false; }
   var gEl = null;
+  // o Google recusa a voz quando a pagina manda o proprio endereco junto (Referer); sem ele, toca
+  function noRef(){
+    try {
+      var m = document.querySelector('meta[name="referrer"]');
+      if (m && m.getAttribute('content') === 'no-referrer') return;
+      if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'referrer'); (document.head || document.documentElement).appendChild(m); }
+      m.setAttribute('content', 'no-referrer');
+    } catch (e) {}
+  }
   function gAudio(){
+    noRef();
     if (!gEl) { gEl = new Audio(); gEl.preload = 'auto'; try { gEl.setAttribute('playsinline', ''); } catch (e) {} }
     return gEl;
   }
@@ -624,7 +634,7 @@
   }
   function install(){
     if (window.__cpPron) return;
-    window.__cpPron = '2026.12.15e';
+    window.__cpPron = '2026.12.15f';
     var st = document.createElement('style'); st.id = 'cp-pron-css'; st.textContent = CSS; document.head.appendChild(st);
     var orig = renderCifraBodyHtml;
     renderCifraBodyHtml = function(content, semitones, preferFlat, lyricsOnly, opts){

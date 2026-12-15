@@ -37,6 +37,7 @@
     })();
   </script>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -7498,7 +7499,8 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   boot();
 })();
 </script>
-<script id="cp-pron-js">(function(){
+<script id="cp-pron-js">
+(function(){
   'use strict';
   /* Pronuncia da letra (15/12/2026).
      Na tela da musica, o botao "Pronúncia" (menu Mais, ao lado de Tradução) mostra, embaixo de cada linha em ingles,
@@ -7780,7 +7782,17 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   function gUrl(t){ return G_URLS[gHost] + encodeURIComponent(t); }
   function gNext(){ if (gHost < G_URLS.length - 1) { gHost++; return true; } gHost = 0; return false; }
   var gEl = null;
+  // o Google recusa a voz quando a pagina manda o proprio endereco junto (Referer); sem ele, toca
+  function noRef(){
+    try {
+      var m = document.querySelector('meta[name="referrer"]');
+      if (m && m.getAttribute('content') === 'no-referrer') return;
+      if (!m) { m = document.createElement('meta'); m.setAttribute('name', 'referrer'); (document.head || document.documentElement).appendChild(m); }
+      m.setAttribute('content', 'no-referrer');
+    } catch (e) {}
+  }
   function gAudio(){
+    noRef();
     if (!gEl) { gEl = new Audio(); gEl.preload = 'auto'; try { gEl.setAttribute('playsinline', ''); } catch (e) {} }
     return gEl;
   }
@@ -8124,7 +8136,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   }
   function install(){
     if (window.__cpPron) return;
-    window.__cpPron = '2026.12.15e';
+    window.__cpPron = '2026.12.15f';
     var st = document.createElement('style'); st.id = 'cp-pron-css'; st.textContent = CSS; document.head.appendChild(st);
     var orig = renderCifraBodyHtml;
     renderCifraBodyHtml = function(content, semitones, preferFlat, lyricsOnly, opts){
@@ -8167,6 +8179,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   }
   boot();
 })();
+
 </script>
 <script id="cp-trad-js">
 (function(){
