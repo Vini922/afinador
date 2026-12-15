@@ -7763,23 +7763,50 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     });
   }
 
-  /* ---------- ouvir: voz do proprio aparelho (Web Speech), le o verso original em ingles ---------- */
+  /* ---------- ouvir: voz do Google (com internet), voz do aparelho como reserva ---------- */
+  /* Mesma voz do Google Tradutor, sem chave e sem custo. Sem internet, ou se o Google nao responder,
+     usa a voz do proprio aparelho (Web Speech), escolhendo uma voz natural em ingles. */
   var synth = window.speechSynthesis || null;
   var RATES = { '0.6': 'Bem devagar', '0.8': 'Devagar', '1': 'Normal' };
   function rate(){ var r = sget('cp_pron_rate'); return RATES[r] ? r : '1'; }
+  function vozPref(){ return sget('cp_pron_voz') === 'aparelho' ? 'aparelho' : 'google'; }
+  var gDown = 0;                       // quando o Google falhou (tenta de novo depois de 2 min)
+  function offline(){ return navigator.onLine === false; }
+  function useGoogle(){ return vozPref() === 'google' && !offline() && (Date.now() - gDown > 120000); }
+  function gUrl(t){ return 'https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=' + encodeURIComponent(t); }
+  var gEl = null;
+  function gAudio(){
+    if (!gEl) { gEl = new Audio(); gEl.preload = 'auto'; try { gEl.setAttribute('playsinline', ''); } catch (e) {} }
+    return gEl;
+  }
+  function gSet(a, t, r){
+    a.src = gUrl(t);
+    try { a.defaultPlaybackRate = r; a.playbackRate = r; a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (e) {}
+  }
+
+  var NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|junior|organ|pipe organ|ralph|superstar|trinoids|whisper|wobble|zarvox|fred|kathy|princess|bruce|agnes|vicki|victoria)\b/i;
+  var GOOD = /^(google us english|google uk english|samantha|ava|allison|susan|alex|karen|daniel|moira|tessa|serena|evan|nathan|joelle|zoe|microsoft (aria|jenny|guy|zira|david))/i;
   var voice = null;
   function pickVoice(){
     if (!synth || voice) return voice;
     var vs = [];
     try { vs = synth.getVoices() || []; } catch (e) {}
-    var en = vs.filter(function(v){ return /^en([-_]|$)/i.test(v.lang || ''); });
-    function best(re){ var l = en.filter(function(v){ return re.test(v.lang); }); return l.filter(function(v){ return v.localService; })[0] || l[0]; }
-    voice = best(/^en[-_]US/i) || best(/^en[-_]GB/i) || en.filter(function(v){ return v.localService; })[0] || en[0] || null;
+    var en = vs.filter(function(v){ return /^en([-_]|$)/i.test(v.lang || '') && !NOVELTY.test(v.name || ''); });
+    function pick(re){ var l = en.filter(function(v){ return re.test(v.lang); }); return l.filter(function(v){ return GOOD.test(v.name || ''); })[0] || l.filter(function(v){ return v.localService; })[0] || l[0]; }
+    voice = pick(/^en[-_]US/i) || pick(/^en[-_]GB/i) || en[0] || null;
     return voice;
   }
   if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', function(){ voice = null; });
+  function devSay(text, r, cb){
+    if (!synth) { showToast('Este navegador não tem leitura em voz alta.'); return null; }
+    var v = pickVoice(), u = new SpeechSynthesisUtterance(text);
+    u.lang = v ? v.lang : 'en-US'; if (v) u.voice = v; u.rate = r; u.pitch = 1;
+    if (cb) { u.onstart = cb.start; u.onend = cb.end; u.onerror = cb.error; }
+    synth.speak(u);
+    return u;
+  }
 
-  var play = { state: 'idle', list: [], i: 0, single: false, song: null, token: 0, dog: 0 };
+  var play = { state: 'idle', list: [], i: 0, single: false, song: null, token: 0, dog: 0, eng: null };
 
   function songLines(){
     if (typeof viewState !== 'object') return [];
@@ -7789,7 +7816,10 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     sanitizeCifraText(ver.content).split('\n').forEach(function(l, n){
       if (!isLyricLine(l) || !isLikelyEnglish(l)) return;
       var t = l.replace(/\(?\s*\b(?:x\s*\d+|\d+\s*x)\b\s*\)?/gi, ' ').replace(/[\[\]{}|_*~]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (/[a-z]/i.test(t)) out.push({ n: n, t: t });
+      if (!/[a-z]/i.test(t)) return;
+      // o Google le no maximo ~200 letras por vez: verso longo vira pedacos
+      while (t.length > 180) { var cut = t.lastIndexOf(' ', 180); if (cut < 60) cut = 180; out.push({ n: n, t: t.slice(0, cut) }); t = t.slice(cut).trim(); }
+      if (t) out.push({ n: n, t: t });
     });
     return out;
   }
@@ -7808,24 +7838,62 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   }
   function curLine(){ var it = play.list[play.i]; return it ? it.n : null; }
 
+  function halt(){
+    play.token++; clearTimeout(play.dog);
+    try { if (synth) synth.cancel(); } catch (e) {}
+    if (gEl) { try { gEl.pause(); } catch (e) {} }
+  }
   function speakFrom(i){
-    if (!synth) { showToast('Este navegador não tem leitura em voz alta.'); return; }
-    var t = ++play.token;
-    try { synth.cancel(); } catch (e) {}
+    halt();
+    try { if (window.__cpSayStop) window.__cpSayStop(); } catch (e) {}
     play.i = i; play.state = 'playing';
-    var v = pickVoice(), r = Number(rate()), started = false;
+    if (useGoogle()) gFrom(i); else devFrom(i);
+    sync();
+  }
+
+  // Google: um verso por vez no mesmo player (o iPhone so deixa tocar o mesmo player depois do primeiro toque)
+  function gFrom(i){
+    var t = play.token, a = gAudio(), it = play.list[i];
+    play.eng = 'google'; play.i = i;
+    if (!it) { finish(); return; }
+    gSet(a, it.t, Number(rate()));
+    var started = false;
+    a.onplaying = function(){ if (t !== play.token) return; started = true; mark(it.n); sync(); };
+    a.onended = function(){ if (t !== play.token) return; if (i >= play.list.length - 1) finish(); else gFrom(i + 1); };
+    a.onerror = function(){ if (t !== play.token) return; gFail(i); };
+    clearTimeout(play.dog);
+    play.dog = setTimeout(function(){ if (t === play.token && !started && play.state === 'playing') gFail(i); }, 8000);
+    var p; try { p = a.play(); } catch (e) { gFail(i); return; }
+    if (p && p.catch) p.catch(function(err){
+      if (t !== play.token) return;
+      if (err && err.name === 'AbortError') return;
+      gFail(i);
+    });
+    mark(it.n); sync();
+  }
+  function gFail(i){
+    gDown = Date.now();
+    showToast(offline() ? 'Sem internet: usando a voz do aparelho.' : 'A voz do Google não respondeu agora: usando a voz do aparelho.');
+    halt(); play.state = 'playing';
+    devFrom(i); sync(); if (pop) renderPop();
+  }
+
+  function devFrom(i){
+    play.eng = 'aparelho';
+    if (!synth) { play.state = 'idle'; mark(null); sync(); showToast('Este navegador não tem leitura em voz alta.'); return; }
+    var t = play.token;
+    var r = Number(rate()), started = false;
     play.list.slice(i).forEach(function(it, k){
-      var u = new SpeechSynthesisUtterance(it.t);
-      u.lang = v ? v.lang : 'en-US'; if (v) u.voice = v; u.rate = r; u.pitch = 1;
-      u.onstart = function(){ if (t !== play.token) return; started = true; play.i = i + k; mark(it.n); sync(); };
-      u.onend = function(){ if (t !== play.token) return; if (i + k >= play.list.length - 1) finish(); };
-      u.onerror = function(e){
-        if (t !== play.token) return;
-        var er = e && e.error;
-        if (er === 'interrupted' || er === 'canceled') return;
-        stop(); showToast('A leitura em voz alta não funcionou neste aparelho (' + (er || 'erro') + ').');
-      };
-      synth.speak(u);
+      devSay(it.t, r, {
+        start: function(){ if (t !== play.token) return; started = true; play.i = i + k; mark(it.n); sync(); },
+        end: function(){ if (t !== play.token) return; if (i + k >= play.list.length - 1) finish(); },
+        error: function(e){
+          if (t !== play.token) return;
+          var er = e && e.error;
+          if (er === 'interrupted' || er === 'canceled') return;
+          stop(); showToast('A leitura em voz alta não funcionou neste aparelho (' + (er || 'erro') + ').');
+        }
+      });
     });
     clearTimeout(play.dog);
     play.dog = setTimeout(function(){
@@ -7833,7 +7901,6 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
       stop();
       showToast('A voz não começou. Confira o volume e se o aparelho não está no silencioso, e toque de novo.');
     }, 6000);
-    sync();
   }
   function listen(){
     var l = songLines();
@@ -7849,17 +7916,53 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   }
   function pause(){
     if (play.state !== 'playing') return;
-    play.token++; clearTimeout(play.dog);
-    try { synth.cancel(); } catch (e) {}
+    if (play.eng === 'google' && gEl) {            // o Google pausa no meio do verso e continua dali
+      play.token++; clearTimeout(play.dog);
+      try { gEl.pause(); } catch (e) {}
+    } else halt();
     play.state = 'paused'; sync();
   }
-  function resume(){ if (play.state === 'paused') speakFrom(play.i); }
+  function resume(){
+    if (play.state !== 'paused') return;
+    if (play.eng === 'google' && gEl && gEl.src && !gEl.ended && useGoogle()) {
+      var t = ++play.token, i = play.i, a = gEl;
+      play.state = 'playing';
+      a.onplaying = function(){ if (t !== play.token) return; mark(curLine()); sync(); };
+      a.onended = function(){ if (t !== play.token) return; if (i >= play.list.length - 1) finish(); else gFrom(i + 1); };
+      a.onerror = function(){ if (t !== play.token) return; gFail(i); };
+      var p; try { p = a.play(); } catch (e) { gFail(i); return; }
+      if (p && p.catch) p.catch(function(err){ if (t === play.token && !(err && err.name === 'AbortError')) gFail(i); });
+      sync(); return;
+    }
+    speakFrom(play.i);
+  }
   function stop(){
-    play.token++; clearTimeout(play.dog);
-    try { if (synth) synth.cancel(); } catch (e) {}
+    halt();
     play.state = 'idle'; play.single = false; mark(null); sync();
   }
   function finish(){ clearTimeout(play.dog); play.state = 'idle'; play.single = false; mark(null); sync(); }
+
+  /* os botoes de ouvir da traducao (Palavra, Linha, Devagar e o vocabulario) usam a mesma voz */
+  var sayTok = 0;
+  function say(text, r){
+    text = String(text || '').trim(); if (!text) return;
+    r = Number(r) || 1;
+    if (play.state !== 'idle') stop();
+    var t = ++sayTok;
+    try { if (synth) synth.cancel(); } catch (e) {}
+    var dev = function(){ if (t !== sayTok) return; try { if (synth) synth.cancel(); } catch (e) {} devSay(text.slice(0, 600), r); };
+    if (!useGoogle()) { dev(); return; }
+    var a = gAudio(), ok = false;
+    halt();
+    gSet(a, text.slice(0, 190), r);
+    a.onplaying = function(){ ok = true; };
+    a.onended = null;
+    a.onerror = function(){ if (t !== sayTok) return; gDown = Date.now(); dev(); };
+    var p; try { p = a.play(); } catch (e) { dev(); return; }
+    if (p && p.catch) p.catch(function(err){ if (t === sayTok && !(err && err.name === 'AbortError')) { gDown = Date.now(); dev(); } });
+    setTimeout(function(){ if (t === sayTok && !ok && a.paused) { gDown = Date.now(); try { a.pause(); } catch (e) {} dev(); } }, 8000);
+  }
+  window.__cpSayStop = function(){ sayTok++; };
 
   /* barrinha que aparece enquanto le: pausar / continuar / parar */
   var bar = null, barTxt = null, barBtn = null, lastState = 'idle';
@@ -7920,8 +8023,10 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     pop.innerHTML = '<div class="cp2-ph"><b>Pronúncia</b><span>ver e ouvir como a letra soa</span><button type="button" class="tap cp2-x" data-act="x" aria-label="Fechar">✕</button></div>' +
       '<div class="cp2-mrow cp2-seg-row"><span>Mostrar na letra</span><span class="cp2-seg">' + seg('data-show', '1', shown ? '1' : '0', 'Sim') + seg('data-show', '0', shown ? '1' : '0', 'Não') + '</span></div>' +
       (shown ? '<div class="cp2-mrow cp2-seg-row"><span>Jeito de ler</span><span class="cp2-seg">' + seg('data-fmt', 'pt', f, 'Em português') + seg('data-fmt', 'ipa', f, 'AFI') + seg('data-fmt', 'both', f, 'Os dois') + '</span></div>' : '') +
-      '<div class="cp-pron-sec"><b>Ouvir</b><span>voz do aparelho, lendo cada verso em inglês</span></div>' +
+      '<div class="cp-pron-sec"><b>Ouvir</b><span>' + (st === 'idle' ? 'lê cada verso em inglês' : 'tocando com a voz ' + (play.eng === 'google' ? 'do Google' : 'do aparelho')) + '</span></div>' +
       listenBtns +
+      '<div class="cp2-mrow cp2-seg-row"><span>Voz</span><span class="cp2-seg">' + seg('data-voz', 'google', vozPref(), 'Google') + seg('data-voz', 'aparelho', vozPref(), 'Do aparelho') + '</span></div>' +
+      '<div class="cp-pron-tip">A voz do Google precisa de internet. Sem internet, usa a voz do aparelho.</div>' +
       '<div class="cp2-mrow cp2-seg-row"><span>Velocidade</span><span class="cp2-seg">' + seg('data-rate', '0.6', r, 'Bem devagar') + seg('data-rate', '0.8', r, 'Devagar') + seg('data-rate', '1', r, 'Normal') + '</span></div>' +
       (shown ? '<div class="cp-pron-tip">Toque numa linha verde da letra para ouvir só aquele verso.</div>' : '') +
       LEGEND;
@@ -7949,7 +8054,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     renderPop();
     placePop(anchor);
     pop.addEventListener('click', on(function(e){
-      var t = e.target && e.target.closest ? e.target.closest('[data-fmt],[data-act],[data-show],[data-rate]') : null; if (!t) return;
+      var t = e.target && e.target.closest ? e.target.closest('[data-fmt],[data-act],[data-show],[data-rate],[data-voz]') : null; if (!t) return;
       var act = t.getAttribute('data-act');
       if (act === 'x') { closePop(); return; }
       if (act === 'listen') { listen(); return; }
@@ -7957,6 +8062,11 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
       if (act === 'resume') { resume(); return; }
       if (act === 'stop') { stop(); return; }
       if (t.hasAttribute('data-show')) { var v = t.getAttribute('data-show') === '1'; if (v !== isOn()) setOn(v, true); return; }
+      if (t.hasAttribute('data-voz')) {
+        sset('cp_pron_voz', t.getAttribute('data-voz')); gDown = 0;
+        if (play.state === 'playing') speakFrom(play.i); else { if (play.state === 'paused') stop(); renderPop(); }
+        return;
+      }
       if (t.hasAttribute('data-rate')) {
         sset('cp_pron_rate', t.getAttribute('data-rate'));
         if (play.state === 'playing') speakFrom(play.i); else renderPop();
@@ -8008,7 +8118,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
   }
   function install(){
     if (window.__cpPron) return;
-    window.__cpPron = '2026.12.15c';
+    window.__cpPron = '2026.12.15d';
     var st = document.createElement('style'); st.id = 'cp-pron-css'; st.textContent = CSS; document.head.appendChild(st);
     var orig = renderCifraBodyHtml;
     renderCifraBodyHtml = function(content, semitones, preferFlat, lyricsOnly, opts){
@@ -8037,6 +8147,9 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     tr.parentNode.insertBefore(btn, tr.nextSibling);
     syncBtn();
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePop(); }, true);
+    // os botoes de ouvir da traducao (Palavra, Linha, Devagar, vocabulario) passam a usar a mesma voz
+    if (typeof speak === 'function') { try { speak = say; } catch (e) { log(e); } }
+    window.cpSay = say;
     window.cpPron = { on: isOn, fmt: fmt, setOn: setOn, load: loadDict, listen: listen, stop: stop, state: function(){ return play.state; }, convertLine: function(l, f){ return dict ? convertLine(dict, l, f || 'pt') : null; } };
     if (isOn()) ensure(false);
   }
