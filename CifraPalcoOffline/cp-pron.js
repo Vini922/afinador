@@ -1,0 +1,547 @@
+(function(){
+  'use strict';
+  /* Pronuncia da letra (15/12/2026).
+     Na tela da musica, o botao "Pronúncia" (menu Mais, ao lado de Tradução) mostra, embaixo de cada linha em ingles,
+     como ela soa. Dois jeitos de ler: "Em português" (aportuguesada, ex.: "ai uána rrould iór rrénd") e
+     "AFI" (alfabeto fonetico internacional, ex.: "aɪ ˈwɑnə hoʊld jɔɹ hænd"), ou os dois.
+     A pronuncia vem do dicionario de pronuncia do ingles da Carnegie Mellon (CMUdict, licenca BSD), guardado no
+     arquivo pronuncia-en.txt do Palco Offline (GitHub). Nao usa chave, conta nem custo.
+     A letra original nao muda: a pronuncia e calculada na hora, no aparelho, e nao vai para o banco.
+     No Palco Offline o dicionario fica guardado no aparelho (funciona sem internet).
+     15/12/2026 (b): tudo num botao so. "Pronúncia" abre um painel com mostrar/esconder, jeito de ler, e "Ouvir":
+     a voz do proprio aparelho (Web Speech, sem chave nem custo) le cada verso em ingles, com pausar, parar e velocidade;
+     tocar numa linha verde le so aquele verso. */
+  if (window.__cpPron) return;
+  var DICT_URL = /(^|\.)github\.io$/.test(location.hostname)
+    ? 'pronuncia-en.txt'
+    : 'https://vini922.github.io/afinador/CifraPalcoOffline/pronuncia-en.txt';
+  var tries = 0;
+  function $i(id){ return document.getElementById(id); }
+  function log(e){ try { console.error('cpPron', e); } catch (_) {} }
+  function on(fn){ return function(){ try { return fn.apply(this, arguments); } catch (e) { log(e); } }; }
+  var mem = {};
+  function sget(k){ try { var v = localStorage.getItem(k); return v === null ? mem[k] : v; } catch (e) { return mem[k]; } }
+  function sset(k, v){ mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+
+  /* ---------- nucleo: dicionario CMU -> pronuncia em portugues / AFI ---------- */
+  var VOW = { AA:1, AE:1, AH:1, AO:1, AW:1, AY:1, EH:1, ER:1, EY:1, IH:1, IY:1, OW:1, OY:1, UH:1, UW:1 };
+  // vogal tonica (palavra com 2+ silabas)
+  var PT_TON = { AA:'á', AE:'é', AH:'â', AO:'ó', AW:'áu', AY:'ái', EH:'é', ER:'âr', EY:'êi', IH:'í', IY:'í', OW:'ôu', OY:'ói', UH:'ú', UW:'ú' };
+  // vogal atona
+  var PT_ATO = { AA:'a', AE:'é', AH:'a', AO:'o', AW:'au', AY:'ai', EH:'e', ER:'er', EY:'ei', IH:'i', IY:'i', OW:'ou', OY:'oi', UH:'u', UW:'u' };
+  // palavra de uma silaba: acento so onde muda o som da vogal
+  var PT_MONO = { AA:'a', AE:'é', AH:'â', AO:'ó', AW:'au', AY:'ai', EH:'é', ER:'âr', EY:'ei', IH:'i', IY:'i', OW:'ou', OY:'oi', UH:'u', UW:'u' };
+  var PT_CON = { B:'b', CH:'tch', D:'d', DH:'d', F:'f', G:'g', HH:'rr', JH:'dj', K:'k', L:'l', M:'m', N:'n', NG:'ng', P:'p', R:'r',
+    S:'s', SH:'ch', T:'t', TH:'t', V:'v', W:'u', Y:'i', Z:'z', ZH:'j' };
+  var IPA_V = { AA:'ɑ', AE:'æ', AO:'ɔ', AW:'aʊ', AY:'aɪ', EH:'ɛ', EY:'eɪ', IH:'ɪ', IY:'i', OW:'oʊ', OY:'ɔɪ', UH:'ʊ', UW:'u' };
+  var IPA_C = { B:'b', CH:'tʃ', D:'d', DH:'ð', F:'f', G:'ɡ', HH:'h', JH:'dʒ', K:'k', L:'l', M:'m', N:'n', NG:'ŋ', P:'p', R:'ɹ',
+    S:'s', SH:'ʃ', T:'t', TH:'θ', V:'v', W:'w', Y:'j', Z:'z', ZH:'ʒ' };
+  // inicios de silaba possiveis em ingles (para pôr o acento do AFI no lugar certo)
+  var ONSET2 = ' pl pr pj bl br bj tr tw dr dw kl kr kw kj ɡl ɡr ɡw fl fr fj θr θw ʃr sp st sk sm sn sl sw mj nj hj vj lj ';
+  var ONSET3 = ' spl spr spj str skr skw skl skj ';
+
+  function parseDict(text) {
+    var map = Object.create(null), syms = null, lines = text.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (!ln) continue;
+      if (ln.charAt(0) === '#') { if (/^#AA0 /.test(ln)) syms = ln.slice(1).trim().split(' '); continue; }
+      var sp = ln.indexOf(' ');
+      if (sp > 0) map[ln.slice(0, sp)] = ln.slice(sp + 1);
+    }
+    if (!syms) throw new Error('dicionário de pronúncia sem tabela');
+    var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!$%&*+-./:;<=>?@^_~', dec = {};
+    for (var j = 0; j < syms.length; j++) dec[chars.charAt(j)] = syms[j];
+    return { map: map, dec: dec, size: Object.keys(map).length };
+  }
+  function phonesOf(D, w) {
+    var c = D.map[w];
+    if (c === undefined) return null;
+    var out = [];
+    for (var i = 0; i < c.length; i++) out.push(D.dec[c.charAt(i)]);
+    return out;
+  }
+  var EXTRA = { "'em": ['AH0', 'M'], "'n'": ['AH0', 'N'], "n'": ['AH0', 'N'], "o'": ['AH0'], "'til": ['T', 'IH1', 'L'], "til": ['T', 'IH1', 'L'],
+    "ya": ['Y', 'AH0'], "yeah": ['Y', 'EH1'], "y'all": ['Y', 'AO1', 'L'], "c'mon": ['K', 'M', 'AA1', 'N'], "gotta": ['G', 'AA1', 'T', 'AH0'],
+    "outta": ['AW1', 'T', 'AH0'], "kinda": ['K', 'AY1', 'N', 'D', 'AH0'], "sorta": ['S', 'AO1', 'R', 'T', 'AH0'], "lotta": ['L', 'AA1', 'T', 'AH0'],
+    "gimme": ['G', 'IH1', 'M', 'IY0'], "lemme": ['L', 'EH1', 'M', 'IY0'], "dunno": ['D', 'AH0', 'N', 'OW1'], "ain't": ['EY1', 'N', 'T'],
+    "whoa": ['W', 'OW1'], "woah": ['W', 'OW1'], "ooh": ['UW1'], "oooh": ['UW1'], "ah": ['AA1'], "aah": ['AA1'], "uh": ['AH1'], "hey": ['HH', 'EY1'],
+    "na": ['N', 'AA1'], "la": ['L', 'AA1'], "da": ['D', 'AA1'], "sha": ['SH', 'AA1'], "doo": ['D', 'UW1'], "woo": ['W', 'UW1'] };
+  // procura a palavra; tenta formas cantadas (lovin', 's, rock-n-roll...) antes de desistir
+  function lookup(D, raw) {
+    var w = String(raw).toLowerCase().replace(/[’‘`´]/g, "'");
+    var p = phonesOf(D, w);
+    if (p) return p;
+    if (EXTRA[w]) return EXTRA[w].slice();
+    var t = w.replace(/^'+|'+$/g, '');
+    if (t !== w && t) {
+      p = phonesOf(D, t) || (EXTRA[t] && EXTRA[t].slice());
+      if (p) return p;
+    }
+    if (/in'$/.test(w)) {                       // lovin' -> loving, com "n" no fim
+      p = phonesOf(D, w.slice(0, -1) + 'g');
+      if (p && p[p.length - 1] === 'NG') { p[p.length - 1] = 'N'; return p; }
+    }
+    if (/[a-z]in$/.test(w) && w.length > 4) {   // lovin (sem apostrofo)
+      p = phonesOf(D, w + 'g');
+      if (p && p[p.length - 1] === 'NG') { p[p.length - 1] = 'N'; return p; }
+    }
+    var m = /^(.+)'s$/.exec(t) || /^(.+s)'$/.exec(t);
+    if (m) {
+      p = phonesOf(D, m[1]);
+      if (p) { if (!/s'$/.test(t)) p.push(/^(P|T|K|F|TH)$/.test(p[p.length - 1]) ? 'S' : 'Z'); return p; }
+    }
+    if (/(.)\1\1/.test(t)) return lookup(D, t.replace(/(.)\1{2,}/g, '$1$1'));   // yeeeah, ooooh
+    return null;
+  }
+
+  function isVow(ph) { return !!VOW[ph.slice(0, 2)] && /\d$/.test(ph); }
+  function base(ph) { return ph.replace(/\d$/, ''); }
+
+  function wordPt(ph) {
+    var nV = 0, i;
+    for (i = 0; i < ph.length; i++) if (isVow(ph[i])) nV++;
+    var seg = [];
+    for (i = 0; i < ph.length; i++) {
+      var p = ph[i], b = base(p);
+      if (isVow(p)) {
+        var s = p.slice(-1), v;
+        if (nV === 1) v = s === '0' ? PT_ATO[b] : (b === 'UW' && i > 0 && ph[i - 1] === 'Y') ? 'ú' : PT_MONO[b];
+        else v = s === '1' ? PT_TON[b] : PT_ATO[b];
+        seg.push({ v: true, t: v });
+      } else {
+        var c = PT_CON[b] || '';
+        if (b === 'NG' && i + 1 < ph.length && /^(K|G)$/.test(ph[i + 1])) c = 'n';
+        seg.push({ v: false, t: c, b: b });
+      }
+    }
+    for (i = 0; i < seg.length; i++) {
+      var g = seg[i];
+      if (g.v) continue;
+      var nx = seg[i + 1], pv = seg[i - 1];
+      if (g.b === 'G' && nx && nx.v && /^[eéêiíy]/.test(nx.t)) g.t = 'gu';
+      if (g.b === 'S' && nx && nx.v && pv && pv.v) g.t = 'ss';
+      if (g.b === 'R' && pv && !pv.v && pv.b === 'R') g.t = '';
+    }
+    return seg.map(function (x) { return x.t; }).join('');
+  }
+
+  function wordIpa(ph) {
+    var out = [], vIdx = [], i, stressAt = -1, nV = 0;
+    for (i = 0; i < ph.length; i++) {
+      var p = ph[i], b = base(p);
+      if (isVow(p)) {
+        var s = p.slice(-1);
+        nV++;
+        if (s === '1' && stressAt < 0) stressAt = out.length;
+        if (b === 'AH') out.push(s === '1' ? 'ʌ' : 'ə');
+        else if (b === 'ER') out.push(s === '1' ? 'ɝ' : 'ɚ');
+        else out.push(IPA_V[b] || '');
+        vIdx.push(out.length - 1);
+      } else out.push(IPA_C[b] || '');
+    }
+    if (nV > 1 && stressAt > 0) {
+      // recua o acento até o inicio da silaba (as consoantes antes da vogal que podem começar silaba)
+      var k = stressAt, cons = [];
+      while (k > 0 && vIdx.indexOf(k - 1) < 0) { k--; cons.unshift(out[k]); }
+      var take = 0;
+      if (cons.length >= 1) take = 1;
+      if (cons.length >= 2 && ONSET2.indexOf(' ' + cons.slice(-2).join('') + ' ') >= 0) take = 2;
+      if (cons.length >= 3 && ONSET3.indexOf(' ' + cons.slice(-3).join('') + ' ') >= 0) take = 3;
+      // primeira silaba da palavra: o acento vai no comeco
+      var at = (k === 0) ? 0 : stressAt - take;
+      out.splice(at, 0, 'ˈ');
+    } else if (nV > 1 && stressAt === 0) out.unshift('ˈ');
+    return out.join('');
+  }
+
+  var WORD_RE = /[A-Za-zÀ-ÿ’'‘`]+/g;
+  // converte uma linha da letra; palavra que o dicionario nao conhece fica como esta escrita
+  function convertLine(D, line, fmt) {
+    var unknown = 0, known = 0;
+    var txt = String(line).replace(WORD_RE, function (w) {
+      if (!/[A-Za-z]/.test(w)) return w;
+      var lead = (/^['’‘`]+/.exec(w) || [''])[0], core = w.slice(lead.length);
+      var ph = lookup(D, w) || (lead ? lookup(D, core) : null);
+      if (!ph) {
+        var trail = (/['’‘`]+$/.exec(core) || [''])[0];
+        if (trail) ph = lookup(D, core.slice(0, -trail.length));
+        if (!ph) { unknown++; return w; }
+      }
+      known++;
+      return fmt === 'ipa' ? wordIpa(ph) : wordPt(ph);
+    });
+    return { text: txt, known: known, unknown: unknown };
+  }
+
+  /* ---------- estado ---------- */
+  function isOn(){ return sget('cp_pron_on') === '1'; }
+  function fmt(){ var f = sget('cp_pron_fmt'); return f === 'ipa' || f === 'both' ? f : 'pt'; }
+  var dict = null, loading = null, failedAt = 0, cache = Object.create(null);
+
+  function loadDict(){
+    if (dict) return Promise.resolve(dict);
+    if (loading) return loading;
+    loading = fetch(DICT_URL, { cache: 'force-cache' }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function(t){ dict = parseDict(t); loading = null; return dict; })
+      .catch(function(e){ loading = null; failedAt = Date.now(); throw e; });
+    return loading;
+  }
+
+  function convert(line, f){
+    var k = f + '\u0001' + line;
+    if (cache[k] === undefined) cache[k] = convertLine(dict, line, f);
+    return cache[k];
+  }
+
+  /* ---------- desenho: linha de pronuncia embaixo da linha da letra ---------- */
+  function sideTr(){
+    try {
+      return !!(appState.showTranslation && localStorage.getItem('cp_tr_side') === '1' && window.innerWidth >= 900 &&
+        !(typeof colsOn === 'function' && colsOn()));
+    } catch (e) { return false; }
+  }
+  var LYR = /<div data-line="(\d+)">((?:(?!<\/?div)[\s\S])*)<\/div>/g;
+  function addPron(html, content){
+    if (!isOn() || !dict || !html) return html;
+    var lines = sanitizeCifraText(content).split('\n'), f = fmt(), side = sideTr();
+    var out = '', last = 0, m;
+    LYR.lastIndex = 0;
+    while ((m = LYR.exec(html))) {
+      var inner = m[2], raw = lines[Number(m[1])];
+      if (raw == null || /^<span class="section-tag"/.test(inner) || !isLyricLine(raw) || !isLikelyEnglish(raw)) continue;
+      var indent = (raw.match(/^\s*/) || [''])[0], body = raw.trim().replace(/\s+/g, ' ');
+      var add = '';
+      if (f !== 'ipa') { var p = convert(body, 'pt'); if (p.known && p.text.toLowerCase() !== body.toLowerCase()) add += '<div class="pron-line" data-pl="' + m[1] + '">' + esc(indent + p.text) + '</div>'; }
+      if (f !== 'pt') { var q = convert(body, 'ipa'); if (q.known) add += '<div class="pron-line pron-ipa" data-pl="' + m[1] + '">' + esc(indent + q.text) + '</div>'; }
+      if (!add) continue;
+      var end = LYR.lastIndex;
+      if (side) {
+        var TR = '<div class="translation-line">';
+        if (html.substr(end, TR.length) === TR) { var e2 = html.indexOf('</div>', end); if (e2 > 0) end = e2 + 6; }
+      }
+      out += html.slice(last, end) + add;
+      last = end;
+      LYR.lastIndex = end;
+    }
+    return last ? out + html.slice(last) : html;
+  }
+
+  function redraw(){
+    if (typeof viewState !== 'object' || viewState.currentView !== 'stage') return;
+    var a = typeof captureScrollAnchor === 'function' ? captureScrollAnchor() : null;
+    renderStageView();
+    if (typeof restoreScrollAnchor === 'function') restoreScrollAnchor(a);
+  }
+
+  function englishLines(){
+    var s = findSong(viewState.activeSongId); if (!s) return 0;
+    var ver = getActiveVersionData(s); if (!ver) return 0;
+    return sanitizeCifraText(ver.content).split('\n').filter(function(l){ return isLyricLine(l) && isLikelyEnglish(l); }).length;
+  }
+
+  function ensure(fromToggle, quiet){
+    if (!isOn() || dict) return;
+    if (!fromToggle && Date.now() - failedAt < 60000) return;
+    if (fromToggle) showToast('Carregando o dicionário de pronúncia…');
+    loadDict().then(function(){
+      redraw();
+      if (fromToggle) {
+        var n = englishLines();
+        if (!n) showToast('Esta letra está em português: não há pronúncia em inglês para mostrar.');
+        else if (!quiet) showToast('Pronúncia ligada.');
+        if (pop) renderPop();
+      }
+    }).catch(function(e){
+      log(e);
+      showToast(navigator.onLine === false
+        ? 'Sem internet: abra uma vez com internet para guardar o dicionário de pronúncia neste aparelho.'
+        : 'Não foi possível carregar o dicionário de pronúncia (' + (e && e.message || 'erro') + '). Tente de novo.');
+    });
+  }
+
+  /* ---------- ouvir: voz do proprio aparelho (Web Speech), le o verso original em ingles ---------- */
+  var synth = window.speechSynthesis || null;
+  var RATES = { '0.6': 'Bem devagar', '0.8': 'Devagar', '1': 'Normal' };
+  function rate(){ var r = sget('cp_pron_rate'); return RATES[r] ? r : '1'; }
+  var voice = null;
+  function pickVoice(){
+    if (!synth || voice) return voice;
+    var vs = [];
+    try { vs = synth.getVoices() || []; } catch (e) {}
+    var en = vs.filter(function(v){ return /^en([-_]|$)/i.test(v.lang || ''); });
+    function best(re){ var l = en.filter(function(v){ return re.test(v.lang); }); return l.filter(function(v){ return v.localService; })[0] || l[0]; }
+    voice = best(/^en[-_]US/i) || best(/^en[-_]GB/i) || en.filter(function(v){ return v.localService; })[0] || en[0] || null;
+    return voice;
+  }
+  if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', function(){ voice = null; });
+
+  var play = { state: 'idle', list: [], i: 0, single: false, song: null, token: 0, dog: 0 };
+
+  function songLines(){
+    if (typeof viewState !== 'object') return [];
+    var s = findSong(viewState.activeSongId); if (!s) return [];
+    var ver = getActiveVersionData(s); if (!ver) return [];
+    var out = [];
+    sanitizeCifraText(ver.content).split('\n').forEach(function(l, n){
+      if (!isLyricLine(l) || !isLikelyEnglish(l)) return;
+      var t = l.replace(/\(?\s*\b(?:x\s*\d+|\d+\s*x)\b\s*\)?/gi, ' ').replace(/[\[\]{}|_*~]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (/[a-z]/i.test(t)) out.push({ n: n, t: t });
+    });
+    return out;
+  }
+
+  function mark(n){
+    var body = $i('stage-cifra-body');
+    Array.prototype.forEach.call(document.querySelectorAll('.cp-pron-now'), function(el){ el.classList.remove('cp-pron-now'); });
+    if (n == null || !body) return;
+    var lyr = body.querySelector('[data-line="' + n + '"]');
+    if (lyr) lyr.classList.add('cp-pron-now');
+    Array.prototype.forEach.call(body.querySelectorAll('.pron-line[data-pl="' + n + '"]'), function(el){ el.classList.add('cp-pron-now'); });
+    if (lyr && !play.single && lyr.getBoundingClientRect) {
+      var r = lyr.getBoundingClientRect();
+      if (r.top < 90 || r.bottom > window.innerHeight - 130) { try { lyr.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { lyr.scrollIntoView(); } }
+    }
+  }
+  function curLine(){ var it = play.list[play.i]; return it ? it.n : null; }
+
+  function speakFrom(i){
+    if (!synth) { showToast('Este navegador não tem leitura em voz alta.'); return; }
+    var t = ++play.token;
+    try { synth.cancel(); } catch (e) {}
+    play.i = i; play.state = 'playing';
+    var v = pickVoice(), r = Number(rate()), started = false;
+    play.list.slice(i).forEach(function(it, k){
+      var u = new SpeechSynthesisUtterance(it.t);
+      u.lang = v ? v.lang : 'en-US'; if (v) u.voice = v; u.rate = r; u.pitch = 1;
+      u.onstart = function(){ if (t !== play.token) return; started = true; play.i = i + k; mark(it.n); sync(); };
+      u.onend = function(){ if (t !== play.token) return; if (i + k >= play.list.length - 1) finish(); };
+      u.onerror = function(e){
+        if (t !== play.token) return;
+        var er = e && e.error;
+        if (er === 'interrupted' || er === 'canceled') return;
+        stop(); showToast('A leitura em voz alta não funcionou neste aparelho (' + (er || 'erro') + ').');
+      };
+      synth.speak(u);
+    });
+    clearTimeout(play.dog);
+    play.dog = setTimeout(function(){
+      if (t !== play.token || started || play.state !== 'playing') return;
+      stop();
+      showToast('A voz não começou. Confira o volume e se o aparelho não está no silencioso, e toque de novo.');
+    }, 6000);
+    sync();
+  }
+  function listen(){
+    var l = songLines();
+    if (!l.length) { showToast('Esta letra não tem linhas em inglês para ouvir.'); return; }
+    play.list = l; play.single = false; play.song = viewState.activeSongId;
+    speakFrom(0);
+  }
+  function listenLine(n){
+    var l = songLines().filter(function(it){ return it.n === n; });
+    if (!l.length) return;
+    play.list = l; play.single = true; play.song = viewState.activeSongId;
+    speakFrom(0);
+  }
+  function pause(){
+    if (play.state !== 'playing') return;
+    play.token++; clearTimeout(play.dog);
+    try { synth.cancel(); } catch (e) {}
+    play.state = 'paused'; sync();
+  }
+  function resume(){ if (play.state === 'paused') speakFrom(play.i); }
+  function stop(){
+    play.token++; clearTimeout(play.dog);
+    try { if (synth) synth.cancel(); } catch (e) {}
+    play.state = 'idle'; play.single = false; mark(null); sync();
+  }
+  function finish(){ clearTimeout(play.dog); play.state = 'idle'; play.single = false; mark(null); sync(); }
+
+  /* barrinha que aparece enquanto le: pausar / continuar / parar */
+  var bar = null;
+  function sync(){
+    syncBtn();
+    if (pop) renderPop();
+    var show = play.state !== 'idle' && !play.single;
+    if (!show) { if (bar) bar.style.display = 'none'; return; }
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'cp-pron-bar'; bar.className = 'no-print';
+      bar.addEventListener('click', on(function(e){
+        var b = e.target && e.target.closest ? e.target.closest('[data-pa]') : null; if (!b) return;
+        var a = b.getAttribute('data-pa');
+        if (a === 'pause') pause(); else if (a === 'go') resume(); else if (a === 'stop') stop();
+      }));
+      document.body.appendChild(bar);
+    }
+    var playing = play.state === 'playing';
+    bar.innerHTML = '<button type="button" class="tap" data-pa="' + (playing ? 'pause' : 'go') + '" aria-label="' + (playing ? 'Pausar' : 'Continuar') + '">' + (playing ? '❚❚' : '▶') + '</button>' +
+      '<span>' + (playing ? 'Ouvindo' : 'Pausado') + ' · linha ' + (play.i + 1) + ' de ' + play.list.length + '</span>' +
+      '<button type="button" class="tap" data-pa="stop" aria-label="Parar">■</button>';
+    bar.style.display = 'flex';
+  }
+
+  /* ---------- botao unico "Pronúncia" e seu painel ---------- */
+  var btn = null, pop = null, bd = null;
+  function syncBtn(){ if (btn) btn.setAttribute('aria-pressed', String(isOn() || play.state !== 'idle')); }
+  function setOn(v, quiet){
+    sset('cp_pron_on', v ? '1' : '0'); syncBtn();
+    if (v) {
+      if (dict) { redraw(); if (!englishLines()) showToast('Esta letra está em português: não há pronúncia em inglês para mostrar.'); else if (!quiet) showToast('Pronúncia ligada.'); }
+      else ensure(true, quiet);
+    } else { redraw(); if (!quiet) showToast('Pronúncia escondida.'); }
+    if (pop) renderPop();
+  }
+  function closePop(){ if (pop) { pop.remove(); pop = null; } if (bd) { bd.remove(); bd = null; } }
+  var LEGEND = '<details class="cp-pron-leg"><summary><b>Como ler a pronúncia em português</b></summary>' +
+    '<span><i>â</i> a fechado, como em “cama” (love = lâv)</span>' +
+    '<span><i>é ó</i> abertos; <i>ê ô</i> fechados</span>' +
+    '<span><i>rr</i> como em “carro” (o h do inglês: hand = rrénd)</span>' +
+    '<span><i>r</i> r do inglês, com a língua enrolada, como o r caipira</span>' +
+    '<span><i>ch</i> como em “chuva”; <i>tch</i> e <i>dj</i> como em “tchau” e “Djavan”</span>' +
+    '<span><i>t d</i> também no lugar do “th” (think = tink, the = da). No AFI o th aparece como θ e ð.</span>' +
+    '<span>A sílaba forte leva acento: bêibi, tanáit. Palavra que o dicionário não conhece fica como está escrita.</span></details>';
+  function renderPop(){
+    if (!pop) return;
+    var f = fmt(), shown = isOn(), r = rate(), st = play.state;
+    var open = pop.querySelector('details.cp-pron-leg'), legOpen = !!(open && open.open);
+    function seg(attr, v, cur, label){ return '<button type="button" ' + attr + '="' + v + '" aria-pressed="' + (cur === v) + '">' + label + '</button>'; }
+    var listenBtns = st === 'idle'
+      ? '<button type="button" class="tap cp2-mi cp-pron-go" data-act="listen">▶ Ouvir a letra em inglês</button>'
+      : '<span class="cp-pron-ctl">' +
+          (st === 'playing' ? '<button type="button" class="tap cp2-mi" data-act="pause">❚❚ Pausar</button>' : '<button type="button" class="tap cp2-mi cp-pron-go" data-act="resume">▶ Continuar</button>') +
+          '<button type="button" class="tap cp2-mi" data-act="stop">■ Parar</button></span>';
+    pop.innerHTML = '<div class="cp2-ph"><b>Pronúncia</b><span>ver e ouvir como a letra soa</span><button type="button" class="tap cp2-x" data-act="x" aria-label="Fechar">✕</button></div>' +
+      '<div class="cp2-mrow cp2-seg-row"><span>Mostrar na letra</span><span class="cp2-seg">' + seg('data-show', '1', shown ? '1' : '0', 'Sim') + seg('data-show', '0', shown ? '1' : '0', 'Não') + '</span></div>' +
+      (shown ? '<div class="cp2-mrow cp2-seg-row"><span>Jeito de ler</span><span class="cp2-seg">' + seg('data-fmt', 'pt', f, 'Em português') + seg('data-fmt', 'ipa', f, 'AFI') + seg('data-fmt', 'both', f, 'Os dois') + '</span></div>' : '') +
+      '<div class="cp-pron-sec"><b>Ouvir</b><span>voz do aparelho, lendo cada verso em inglês</span></div>' +
+      listenBtns +
+      '<div class="cp2-mrow cp2-seg-row"><span>Velocidade</span><span class="cp2-seg">' + seg('data-rate', '0.6', r, 'Bem devagar') + seg('data-rate', '0.8', r, 'Devagar') + seg('data-rate', '1', r, 'Normal') + '</span></div>' +
+      (shown ? '<div class="cp-pron-tip">Toque numa linha verde da letra para ouvir só aquele verso.</div>' : '') +
+      LEGEND;
+    if (legOpen) { var d = pop.querySelector('details.cp-pron-leg'); if (d) d.open = true; }
+  }
+  function placePop(anchor){
+    var w = Math.min(380, window.innerWidth - 16);
+    pop.style.width = w + 'px';
+    var hdr = $i('stage-top-header');
+    var r = anchor && anchor.offsetParent && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null;
+    if (!r || !r.width) r = hdr && hdr.offsetParent ? hdr.getBoundingClientRect() : { bottom: 60, right: window.innerWidth - 8 };
+    var left = window.innerWidth < 480 ? 8 : Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+    pop.style.left = left + 'px';
+    var top = Math.max(8, Math.round((r.bottom || 60) + 6));
+    if (top > window.innerHeight * 0.55) top = 8;
+    pop.style.top = top + 'px';
+    pop.style.maxHeight = (window.innerHeight - top - 12) + 'px';
+  }
+  function openPop(anchor){
+    closePop();
+    bd = document.createElement('div'); bd.id = 'cp-pron-bd'; bd.className = 'no-print';
+    bd.addEventListener('click', on(closePop));
+    pop = document.createElement('div'); pop.id = 'cp-pron-pop'; pop.className = 'cp2-pop no-print'; pop.setAttribute('role', 'menu');
+    document.body.appendChild(bd); document.body.appendChild(pop);
+    renderPop();
+    placePop(anchor);
+    pop.addEventListener('click', on(function(e){
+      var t = e.target && e.target.closest ? e.target.closest('[data-fmt],[data-act],[data-show],[data-rate]') : null; if (!t) return;
+      var act = t.getAttribute('data-act');
+      if (act === 'x') { closePop(); return; }
+      if (act === 'listen') { listen(); return; }
+      if (act === 'pause') { pause(); return; }
+      if (act === 'resume') { resume(); return; }
+      if (act === 'stop') { stop(); return; }
+      if (t.hasAttribute('data-show')) { var v = t.getAttribute('data-show') === '1'; if (v !== isOn()) setOn(v, true); return; }
+      if (t.hasAttribute('data-rate')) {
+        sset('cp_pron_rate', t.getAttribute('data-rate'));
+        if (play.state === 'playing') speakFrom(play.i); else renderPop();
+        return;
+      }
+      sset('cp_pron_fmt', t.getAttribute('data-fmt'));
+      renderPop(); redraw();
+    }));
+  }
+  function click(e){
+    // um toque so: liga a pronuncia na letra (se estava desligada) e abre o painel com tudo
+    if (!isOn() && sget('cp_pron_on') !== '0') setOn(true, true);
+    else if (isOn() && !dict) ensure(true, true);
+    var anchor = $i('cp-more-btn') || btn;
+    setTimeout(function(){ openPop(anchor); }, 20);   // o menu Mais fecha no mesmo toque
+  }
+  // toque numa linha verde: ouve aquele verso
+  function tapLine(e){
+    var t = e.target && e.target.closest ? e.target.closest('.pron-line[data-pl]') : null;
+    if (!t || !t.closest('#stage-cifra-body')) return;
+    e.stopPropagation(); e.preventDefault();
+    listenLine(Number(t.getAttribute('data-pl')));
+  }
+
+  var CSS = '.pron-line{white-space:pre-wrap;font-size:.86em;line-height:1.3;margin:-.05em 0 .3em;font-style:normal;letter-spacing:.01em}' +
+    'html.dark .pron-line{color:#bbf7d0}html:not(.dark) .pron-line{color:#166534}html.theme-sunlight .pron-line{color:#14532d!important}' +
+    '.pron-line.pron-ipa{font-family:"Charis SIL","Doulos SIL","Gentium Plus","Segoe UI","Noto Sans",system-ui,sans-serif;opacity:.85}' +
+    '#stage-cifra-body.cp2-trside>.pron-line{grid-column:1/-1}' +
+    '#cp-pron-bd{position:fixed;inset:0;z-index:58;background:transparent}' +
+    '.cp-pron-leg{display:flex;flex-direction:column;gap:4px;margin:4px 4px 8px;padding:10px 12px;border-radius:12px;background:rgba(148,163,184,.12);font-size:12.5px;line-height:1.35}' +
+    '.cp-pron-leg b{font-size:13px;margin-bottom:2px}.cp-pron-leg i{font-style:normal;font-weight:800;margin-right:4px}' +
+    '#cp-pron-btn[aria-pressed="true"]{color:#22c55e}' +
+    '.cp-pron-leg>summary{cursor:pointer;list-style:none}.cp-pron-leg>summary::-webkit-details-marker{display:none}.cp-pron-leg>summary b:after{content:" ▾";opacity:.6}.cp-pron-leg[open]>summary b:after{content:" ▴"}' +
+    '.cp-pron-sec{display:flex;flex-direction:column;margin:10px 6px 4px;font-size:12.5px;line-height:1.3}.cp-pron-sec b{font-size:14px}.cp-pron-sec span{opacity:.7}' +
+    '.cp-pron-go{font-weight:800!important;color:#22c55e!important}.cp-pron-ctl{display:flex;gap:6px}.cp-pron-ctl>.cp2-mi{flex:1}' +
+    '.cp-pron-tip{margin:2px 6px 8px;font-size:12px;opacity:.75}' +
+    '#stage-cifra-body .pron-line[data-pl]{cursor:pointer;border-radius:6px}' +
+    '#stage-cifra-body .cp-pron-now{background:rgba(34,197,94,.18);border-radius:6px;box-shadow:0 0 0 3px rgba(34,197,94,.18)}' +
+    '#cp-pron-bar{position:fixed;left:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:57;display:none;align-items:center;gap:8px;max-width:calc(100% - 110px);' +
+      'padding:6px 8px;border-radius:999px;background:#14532d;color:#ecfdf5;box-shadow:0 6px 20px rgba(0,0,0,.35);font:600 13px/1.2 system-ui,sans-serif}' +
+    '#cp-pron-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#cp-pron-bar button{width:36px;height:36px;flex:0 0 36px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:inherit;font-size:14px;cursor:pointer}' +
+    '@media print{.pron-line{color:#14532d!important}}';
+
+  function ready(){
+    return typeof renderCifraBodyHtml === 'function' && typeof renderStageView === 'function' && typeof sanitizeCifraText === 'function' &&
+      typeof isLyricLine === 'function' && typeof isLikelyEnglish === 'function' && typeof showToast === 'function' &&
+      typeof viewState === 'object' && typeof findSong === 'function' && typeof getActiveVersionData === 'function' && !!$i('dock-translate');
+  }
+  function install(){
+    if (window.__cpPron) return;
+    window.__cpPron = '2026.12.15b';
+    var st = document.createElement('style'); st.id = 'cp-pron-css'; st.textContent = CSS; document.head.appendChild(st);
+    var orig = renderCifraBodyHtml;
+    renderCifraBodyHtml = function(content, semitones, preferFlat, lyricsOnly, opts){
+      var html = orig.apply(this, arguments);
+      try { return addPron(html, content); } catch (e) { log(e); return html; }
+    };
+    var tr = $i('dock-translate');
+    btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'cp-pron-btn'; btn.className = 'tap hb cursor-pointer';
+    btn.title = 'Pronúncia: ver e ouvir como cada linha em inglês soa'; btn.setAttribute('aria-label', 'Pronúncia');
+    btn.innerHTML = '<svg class="hb-i" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">' +
+      '<path d="M4 9v6h3l4 4V5L7 9H4z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5"/><path d="M17.8 7a7 7 0 0 1 0 10"/></svg><span>Pronúncia</span>';
+    btn.addEventListener('click', on(click));
+    var origStage = renderStageView;
+    renderStageView = function(){
+      var r = origStage.apply(this, arguments);
+      try {
+        if (play.state !== 'idle') {
+          if (typeof viewState !== 'object' || viewState.currentView !== 'stage' || viewState.activeSongId !== play.song) stop();
+          else mark(curLine());
+        }
+      } catch (e) { log(e); }
+      return r;
+    };
+    document.addEventListener('click', on(tapLine), true);
+    tr.parentNode.insertBefore(btn, tr.nextSibling);
+    syncBtn();
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePop(); }, true);
+    window.cpPron = { on: isOn, fmt: fmt, setOn: setOn, load: loadDict, listen: listen, stop: stop, state: function(){ return play.state; }, convertLine: function(l, f){ return dict ? convertLine(dict, l, f || 'pt') : null; } };
+    if (isOn()) ensure(false);
+  }
+  function boot(){
+    if (window.__cpPron) return;
+    tries++;
+    if (ready() && (window.__cpUx || tries > 100)) { install(); return; }
+    if (tries < 600) setTimeout(boot, 100);
+  }
+  boot();
+})();
