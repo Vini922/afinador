@@ -7863,6 +7863,75 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
 })();
 
 </script>
+<script id="cp-trad-js">
+(function(){
+  'use strict';
+  /* Traducao no Palco Offline (15/12/2026).
+     O app principal traduz pelo servidor do Apps Script e, se ele falhar, direto pelo tradutor do Google.
+     O Palco Offline nao tem servidor: antes ele so mostrava "a traducao funciona no app publicado".
+     Agora, com internet, traduz direto pelo tradutor do Google (linhas e "Palavra") e guarda neste aparelho.
+     Sem internet, mostra as traducoes ja guardadas e avisa que as que faltam precisam de internet. */
+  var tries = 0;
+  function ready(){
+    return typeof isRunningInAppsScript === 'function' && typeof ensureTranslations === 'function' &&
+      typeof openWordPop === 'function' && typeof callServerT === 'function' && typeof translateViaWeb === 'function' &&
+      typeof scheduleCloudSave === 'function' && typeof showToast === 'function';
+  }
+  function install(){
+    if (window.__cpTrad) return;
+    var realGAS = isRunningInAppsScript;
+    if (realGAS()) return; /* dentro do Apps Script o app principal ja traduz */
+    window.__cpTrad = '2026.12.15';
+    var depth = 0;
+    isRunningInAppsScript = function(){ return depth > 0 ? true : realGAS(); };
+    var oCall = callServerT;
+    callServerT = function(){
+      if (!realGAS()) return Promise.reject(new Error('sem servidor'));
+      return oCall.apply(this, arguments);
+    };
+    var oSched = scheduleCloudSave;
+    scheduleCloudSave = function(){ if (!realGAS()) return; return oSched.apply(this, arguments); };
+    function offline(){ return navigator.onLine === false; }
+    function viaWeb(fn, self, args){
+      depth++;
+      var p;
+      try { p = fn.apply(self, args); } finally { depth--; }
+      return p;
+    }
+    var oEnsure = ensureTranslations;
+    ensureTranslations = function(song, fromToggle){
+      if (offline()) {
+        if (fromToggle) showToast('Sem internet: aparecem as traduções já guardadas. As que faltam chegam quando a internet voltar.');
+        return Promise.resolve();
+      }
+      return viaWeb(oEnsure, this, arguments);
+    };
+    var oWord = openWordPop;
+    openWordPop = function(el){
+      var self = this, args = arguments;
+      if (offline()) {
+        var p0 = oWord.apply(self, args);
+        try { var t = document.getElementById('word-pop-tr'); if (t && /funciona no app publicado/.test(t.textContent)) t.textContent = '(sem internet: a tradução da palavra precisa de internet)'; } catch (e) {}
+        return p0;
+      }
+      return viaWeb(oWord, self, args);
+    };
+    window.addEventListener('online', function(){
+      try {
+        if (appState.showTranslation && viewState.activeSongId) {
+          viewState.translateFailedAt = {};
+          ensureTranslations(findSong(viewState.activeSongId));
+        }
+      } catch (e) {}
+    });
+  }
+  function boot(){
+    if (!ready()) { if (++tries < 400) setTimeout(boot, 50); return; }
+    try { install(); } catch (e) { try { console.warn('cp-trad', e); } catch (x) {} }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
 </body>
 </html>
 <!-- FIM DO ARQUIVO CIFRAPALCO -->
