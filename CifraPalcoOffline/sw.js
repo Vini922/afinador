@@ -1,11 +1,11 @@
 // Service worker da pasta CifraPalcoOffline (Palco Offline + Afinador) · Assado & Música
 // Tudo em cache primeiro (abre na hora, com ou sem sinal) e atualiza em segundo plano.
 // Prefixo "cpo-": os service workers antigos (afinador-*, palco-*) não apagam este cache.
-const CACHE = 'cpo-v3';
+const CACHE = 'cpo-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
   './afinador-palco.html', './afinador-palco.css', './afinador-palco-mark.svg',
   './afinador.html', './afinador.webmanifest', './brand.css', './afinador-mark.svg', './favicon.svg',
-  './logo-32.png', './logo-192.png', './logo-512.png', './apple-touch-icon.png'];
+  './logo-32.png', './logo-192.png', './logo-512.png', './apple-touch-icon.png', './pronuncia-en.txt'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
