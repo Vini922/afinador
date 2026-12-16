@@ -1314,7 +1314,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#sidebar p'), function(p){ if (p.textContent === 'Nenhuma lista criada.') setText(p, 'Nenhum repertório criado.'); });
     /* 19) dicas dos botões */
     var tt = $i('stage-tools-toggle');
-    if (tt) { setAttr(tt, 'title', 'Ajustes da música: tom, leitura, pronúncia, metrônomo, compartilhar'); setAttr(tt, 'aria-label', 'Ajustes da música: tom, leitura, pronúncia, metrônomo, compartilhar'); }
+    if (tt) { setAttr(tt, 'title', 'Ajustes da música: tom, leitura, pronúncia, tradução, metrônomo, compartilhar'); setAttr(tt, 'aria-label', 'Ajustes da música: tom, leitura, pronúncia, tradução, metrônomo, compartilhar'); }
     var mb = $i('cp-more-btn');
     if (mb) { setAttr(mb, 'title', 'Mais: início, pedidos, acordes, tradução, pronúncia, esconder botões'); setAttr(mb, 'aria-label', 'Mais: início, pedidos, acordes, tradução, pronúncia, esconder botões'); }
   }
@@ -1571,4 +1571,177 @@
     }, true);
   }
   if (typeof document !== 'undefined') boot(0);
+})();
+
+/* Tradução no mesmo formato da Pronúncia (16/12/2026), nos dois apps.
+   Pedido: "quero que a opção de tradução e pronuncia fique mais parecidas, o formato da pronuncia é muito bom".
+   - O botão Tradução (menu Mais) liga e desliga com um toque, só nesta música, como o botão Pronúncia.
+     Antes o segundo toque abria um menu e era preciso entrar nele para desligar.
+   - As opções (Palavra, Lacunas, Vocabulário, Onde aparece) ficam em Ajustes › Tradução, logo abaixo de Ajustes › Pronúncia.
+   - A linha azul da tradução fica do mesmo tamanho e no mesmo espaçamento da linha verde da pronúncia, colada no verso.
+   - O cartão da palavra (modo Palavra) mostra também como a palavra soa, no mesmo formato da pronúncia (em português e/ou AFI).
+   Nada da letra muda; a tradução continua guardada em cada música como antes. */
+(function(){
+  'use strict';
+  if (window.__cpTradIgual) return;
+  var tries = 0;
+  function $i(id){ return document.getElementById(id); }
+  function log(e){ try { console.error('cpTradIgual', e); } catch (_) {} }
+  function on(fn){ return function(){ try { return fn.apply(this, arguments); } catch (e) { log(e); } }; }
+  var mem = {};
+  function sget(k){ try { var v = localStorage.getItem(k); return v === null ? mem[k] : v; } catch (e) { return mem[k]; } }
+  function sset(k, v){ mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  function trOn(){ try { return !!appState.showTranslation; } catch (e) { return false; } }
+  function inStage(){ try { return viewState.currentView === 'stage' && !!viewState.activeSongId; } catch (e) { return false; } }
+  function wide(){ return window.innerWidth >= 900; }
+  function sideOn(){ return sget('cp_tr_side') === '1'; }
+
+  /* ---------- 1) um toque liga/desliga ---------- */
+  function hint(){
+    var n = Number(sget('cp_tr_hint') || 0);
+    if (n < 3) { sset('cp_tr_hint', String(n + 1)); return 'Tradução ligada nesta música. Palavra, Lacunas e Vocabulário: Ajustes › Tradução.'; }
+    return 'Tradução ligada nesta música.';
+  }
+  function setTr(v){
+    if (!inStage() || v === trOn()) return;
+    if (v) showToast(hint());            // se faltar traduzir, o aviso "Traduzindo…" toma o lugar deste
+    else showToast('Tradução desligada nesta música.');
+    toggleTranslation();
+  }
+  window.cpTrTap = on(function(e){
+    if (e && e.preventDefault) e.preventDefault();
+    try { if (typeof cp2ClosePop === 'function') cp2ClosePop(); } catch (x) {}
+    setTr(!trOn());
+  });
+  var TAP = 'cpTrTap(event)';
+  function wireBtn(){
+    var dt = $i('dock-translate'); if (!dt) return;
+    if (dt.getAttribute('onclick') !== TAP) dt.setAttribute('onclick', TAP);
+    var t = 'Tradução: um toque mostra ou esconde o português de cada linha nesta música. Opções em Ajustes › Tradução';
+    if (dt.title !== t) dt.title = t;
+  }
+
+  /* ---------- 2) Ajustes › Tradução ---------- */
+  var box = null;
+  function seg(attr, v, cur, label){ return '<button type="button" class="tap" ' + attr + '="' + v + '" aria-pressed="' + (cur === v) + '">' + label + '</button>'; }
+  function render(){
+    if (!box) return;
+    var shown = trOn(), study = false, gaps = false, due = 0;
+    try { study = !!appState.studyMode; gaps = !!appState.gapsMode; } catch (e) {}
+    try { due = vocabDue().length; } catch (e) {}
+    var yn = function(attr, val){ return '<span class="cp2-seg">' + seg(attr, '1', val ? '1' : '0', 'Sim') + seg(attr, '0', val ? '1' : '0', 'Não') + '</span>'; };
+    box.innerHTML =
+      '<div class="cp2-mrow cp2-seg-row"><span>Mostrar nesta música</span>' + yn('data-tshow', shown) + '</div>' +
+      (shown
+        ? '<div class="cp2-mrow cp2-seg-row"><span>Palavra<small class="cp-tr-sub">toque numa palavra: significado e pronúncia</small></span>' + yn('data-tword', study) + '</div>' +
+          '<div class="cp2-mrow cp2-seg-row"><span>Lacunas<small class="cp-tr-sub">esconde palavras para treinar</small></span>' + yn('data-tgaps', gaps) + '</div>' +
+          (gaps ? '<button type="button" class="tap cp2-mi" data-tact="reveal">Mostrar todas as lacunas</button>' : '') +
+          (wide() ? '<div class="cp2-mrow cp2-seg-row"><span>Onde aparece</span><span class="cp2-seg">' + seg('data-tside', '0', sideOn() ? '1' : '0', 'Abaixo da linha') + seg('data-tside', '1', sideOn() ? '1' : '0', 'Ao lado') + '</span></div>' : '')
+        : '') +
+      '<button type="button" class="tap cp2-mi" data-tact="vocab">Vocabulário' + (due ? ' · ' + due + (due === 1 ? ' palavra para revisar' : ' palavras para revisar') : '') + '</button>' +
+      (shown ? '<div class="cp-pron-tip">Toque numa linha azul da letra para ouvir aquele verso. A voz e a velocidade são as mesmas da Pronúncia.</div>'
+             : '<div class="cp-pron-tip">A tradução precisa de internet na primeira vez; depois fica guardada nesta música.</div>');
+  }
+  function redraw(){
+    var a = typeof captureScrollAnchor === 'function' ? captureScrollAnchor() : null;
+    renderStageView();
+    if (typeof restoreScrollAnchor === 'function') restoreScrollAnchor(a);
+  }
+  function act(t){
+    if (t.hasAttribute('data-tshow')) { setTr(t.getAttribute('data-tshow') === '1'); render(); return; }
+    if (t.hasAttribute('data-tword')) { var w = t.getAttribute('data-tword') === '1'; if (w !== !!appState.studyMode) toggleStudyMode(); render(); return; }
+    if (t.hasAttribute('data-tgaps')) { var g = t.getAttribute('data-tgaps') === '1'; if (g !== !!appState.gapsMode) toggleGapsMode(); render(); return; }
+    if (t.hasAttribute('data-tside')) {
+      var s = t.getAttribute('data-tside') === '1';
+      if (typeof cp2TrSide === 'function') cp2TrSide(s ? 1 : 0); else { sset('cp_tr_side', s ? '1' : '0'); redraw(); }
+      render(); return;
+    }
+    var a = t.getAttribute('data-tact');
+    if (a === 'reveal') { revealAllGaps(); return; }
+    if (a === 'vocab') { openVocab(); return; }
+  }
+  function secInstall(){
+    if ($i('cp-tr-sec')) return true;
+    var sheet = $i('stage-sheet'); if (!sheet) return false;
+    var after = $i('cp-pron-sec');
+    if (!after) { var secs = sheet.querySelectorAll('.sheet-sec'); for (var i = 0; i < secs.length; i++) { var h = secs[i].querySelector('h3'); if (h && /Leitura/i.test(h.textContent)) after = secs[i]; } }
+    if (!after) return false;
+    var sec = document.createElement('section'); sec.className = 'sheet-sec collapsed no-print'; sec.id = 'cp-tr-sec';
+    sec.innerHTML = '<h3>Tradução</h3><div id="cp-tr-opts"></div>';
+    after.parentNode.insertBefore(sec, after.nextSibling);
+    box = $i('cp-tr-opts');
+    box.addEventListener('click', on(function(e){
+      var t = e.target && e.target.closest ? e.target.closest('[data-tshow],[data-tword],[data-tgaps],[data-tside],[data-tact]') : null;
+      if (t) act(t);
+    }));
+    render();
+    return true;
+  }
+
+  /* ---------- 3) cartão da palavra com a pronúncia ---------- */
+  function wordPron(term){
+    var P = window.cpPron; if (!P || !term) return Promise.resolve('');
+    return P.load().then(function(){
+      var f = P.on() ? P.fmt() : 'pt', parts = [];
+      if (f !== 'ipa') { var a = P.convertLine(term, 'pt'); if (a && a.known && a.text.toLowerCase() !== term.toLowerCase()) parts.push('<span>' + esc(a.text) + '</span>'); }
+      if (f !== 'pt') { var b = P.convertLine(term, 'ipa'); if (b && b.known) parts.push('<span class="cp-wp-ipa">' + esc(b.text) + '</span>'); }
+      return parts.join(' · ');
+    }).catch(function(){ return ''; });
+  }
+  function addWordPron(){
+    var pop = $i('word-pop'); if (!pop || pop.classList.contains('hidden')) return;
+    var term = viewState && viewState.popWord && viewState.popWord.word; if (!term) return;
+    var head = pop.querySelector('p.text-lg'); if (!head) return;
+    wordPron(term).then(function(html){
+      if (!html || !viewState.popWord || viewState.popWord.word !== term) return;
+      var old = pop.querySelector('.cp-wp-pron'); if (old) old.remove();
+      var p = document.createElement('p'); p.className = 'cp-wp-pron'; p.innerHTML = html;
+      p.title = 'Como a palavra soa';
+      head.parentNode.insertBefore(p, head.nextSibling);
+    });
+  }
+
+  var CSS =
+    '#stage-cifra-body .translation-line{font-size:.86em!important;line-height:1.3!important;margin:-.05em 0 .3em!important;letter-spacing:.01em}' +
+    '#stage-cifra-body:not(.cp2-trside) .pron-line+.translation-line{margin-top:-.24em!important}' +
+    '#stage-cifra-body.cp2-trside .translation-line{margin:0!important}' +
+    '.cp-tr-sub{display:block;font-size:11.5px;font-weight:500;opacity:.65;margin-top:1px}' +
+    '.cp-wp-pron{margin-top:2px;font:600 14px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#166534}' +
+    'html.dark .cp-wp-pron{color:#bbf7d0}.cp-wp-pron .cp-wp-ipa{font-family:"Charis SIL","Doulos SIL","Segoe UI","Noto Sans",system-ui,sans-serif;opacity:.85}' +
+    '#dock-translate[aria-pressed="true"]{color:#38bdf8}';
+
+  function ready(){
+    return typeof renderStageView === 'function' && typeof toggleTranslation === 'function' && typeof toggleStudyMode === 'function' &&
+      typeof toggleGapsMode === 'function' && typeof openWordPop === 'function' && typeof showToast === 'function' &&
+      typeof viewState === 'object' && typeof appState === 'object' && !!$i('dock-translate') && !!window.cpPron;
+  }
+  function install(){
+    if (window.__cpTradIgual) return;
+    window.__cpTradIgual = '2026.12.16';
+    var st = document.createElement('style'); st.id = 'cp-tr-igual-css'; st.textContent = CSS; document.head.appendChild(st);
+    wireBtn();
+    var oRSV = renderStageView;
+    renderStageView = function(){
+      var r = oRSV.apply(this, arguments);
+      try { wireBtn(); if (!secInstall()) {} else render(); } catch (e) { log(e); }
+      return r;
+    };
+    var oWP = openWordPop;
+    openWordPop = function(){
+      var p = oWP.apply(this, arguments);
+      try { addWordPron(); } catch (e) { log(e); }
+      return p;
+    };
+    secInstall();
+    // o botao pode ser religado por outra camada depois desta: confere de vez em quando
+    var n = 0, iv = setInterval(function(){ wireBtn(); if (++n > 40) clearInterval(iv); }, 500);
+  }
+  function boot(){
+    if (window.__cpTradIgual) return;
+    tries++;
+    if (ready()) { install(); return; }
+    if (tries < 600) setTimeout(boot, 100);
+  }
+  boot();
 })();
