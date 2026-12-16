@@ -7040,10 +7040,10 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
   function status(){
     try {
       var c = counts();
-      updateCloudStatus(c.empty ? 'Palco Offline: carregue as músicas' : (navigator.onLine === false ? 'Sem internet agora' : 'Músicas guardadas neste aparelho'), c.empty ? 'bg-amber-400' : 'bg-emerald-400');
+      updateCloudStatus(c.empty ? 'Palco Offline: carregue as músicas' : (navigator.onLine === false ? 'Sem internet agora' : 'Músicas neste aparelho'), c.empty ? 'bg-amber-400' : 'bg-emerald-400');
     } catch (e) {}
     var b = $i('cloud-status-text'); var lab = b && b.closest('button') && b.closest('button').querySelector('.text-amber-500');
-    if (lab) lab.textContent = 'Funciona sem internet';
+    if (lab) lab.textContent = 'Abre sem internet';
   }
 
   /* ---------- compartilhar com capo: formas com capo (igual à versão 19 do app) ---------- */
