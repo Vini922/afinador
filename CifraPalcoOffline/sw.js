@@ -1,7 +1,7 @@
 // Service worker da pasta CifraPalcoOffline (Palco Offline + Afinador) · Assado & Música
 // Tudo em cache primeiro (abre na hora, com ou sem sinal) e atualiza em segundo plano.
 // Prefixo "cpo-": os service workers antigos (afinador-*, palco-*) não apagam este cache.
-const CACHE = 'cpo-v24';
+const CACHE = 'cpo-v25';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
   './afinador-palco.html', './afinador-palco.css', './afinador-palco-mark.svg',
   './afinador.html', './afinador.webmanifest', './brand.css', './afinador-mark.svg', './favicon.svg',
