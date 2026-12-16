@@ -1020,6 +1020,8 @@
         if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
         var sp = document.createElement('span');
         sp.className = 'cpa-ch';
+        sp.setAttribute('role', 'button');
+        sp.setAttribute('aria-label', 'Acorde ' + c + ': ver o desenho');
         sp.textContent = m[0];
         frag.appendChild(sp);
         last = m.index + m[0].length;
