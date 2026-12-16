@@ -9292,6 +9292,12 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
       '#cp5-tom select option{color:#0f172a}' +
       '#cp5-tom .cp5-lab{display:block;font-size:12px;font-weight:700;opacity:.7;padding:6px 12px 4px}' +
       '#cp5-tom .cp5-sel{padding:0 8px 6px}' +
+      '#cp5-dbd{position:fixed;inset:0;z-index:9998;background:rgba(2,6,23,.55)}' +
+      '#cp5-dbox{position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 28px));max-height:85vh;overflow:auto;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:18px;padding:20px;font:15px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.5)}' +
+      '#cp5-dbox h3{margin:0 0 8px;font-size:17px;font-weight:800}#cp5-dbox p{margin:0 0 10px}#cp5-dbox .cp5-sub{font-size:13px;opacity:.8}' +
+      '#cp5-dcode{width:100%;box-sizing:border-box;margin:4px 0 10px;padding:10px;border-radius:10px;border:1px solid #475569;background:#020617;color:#e2e8f0;font:13px ui-monospace,monospace}' +
+      '.cp5-drow{display:flex;gap:8px;margin-bottom:8px}.cp5-db{flex:1;min-height:44px;border:0;border-radius:12px;background:#0ea5e9;color:#0f172a;font-weight:800;font-size:15px;cursor:pointer}.cp5-db.sec{background:#1e293b;color:#e2e8f0;border:1px solid #334155;font-weight:700}' +
+      '#cp5-drive:disabled{opacity:.6}' +
       '#cp5-show{margin-left:0;height:44px!important;min-height:44px;flex-shrink:0;white-space:nowrap;padding:0 14px;border-radius:12px;display:inline-flex;align-items:center;gap:6px}' +
       '#cp5-modo-row{padding-top:8px}body.stage-ctrl-hidden #cp5-modo-row{display:none}#cp5-modo{display:inline-flex;flex:none}' +
       '#cp5-modo button{min-height:32px;padding:0 10px;font-size:12px}' +
@@ -9608,6 +9614,102 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
     });
   }
 
+
+  /* ---------- 20) Atualizar o Palco Offline pelo Drive ---------- */
+  var CP5_APP = 'https://script.google.com/macros/s/AKfycbwieVS82JwxULzQb9pxqOXrLu6tYmMlGUyqILKdQ3hwFzKjyNEATbbXe0eH249He6qF1Q/exec';
+  var CP5_CODE = 'cp-palco-codigo';
+  function isMain(){ return !!(window.google && google.script && google.script.run); }
+  function cleanCode(c){ return String(c || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 128); }
+  function box5(html){
+    close5();
+    var bd = document.createElement('div'); bd.id = 'cp5-dbd'; bd.addEventListener('click', close5);
+    var b = document.createElement('div'); b.id = 'cp5-dbox'; b.className = 'no-print'; b.setAttribute('role', 'dialog'); b.innerHTML = html;
+    document.body.appendChild(bd); document.body.appendChild(b); return b;
+  }
+  function close5(){ ['cp5-dbd', 'cp5-dbox'].forEach(function(id){ var x = $i(id); if (x) x.remove(); }); }
+  window.cp5FecharDrive = close5;
+  /* App principal: o dono pega o código do Palco */
+  function ownerKey5(){ try { return localStorage.getItem('cifrapalco_owner_key') || ''; } catch (e) { return ''; } }
+  function openCodeBox(trocar){
+    var b = box5('<h3>Palco Offline pelo Drive</h3><p class="cp5-sub">Buscando o código…</p>');
+    google.script.run.withSuccessHandler(function(r){
+      var c = cleanCode(r && r.codigo);
+      if (!c) { b.innerHTML = '<h3>Palco Offline pelo Drive</h3><p>Não consegui pegar o código agora.</p><button type="button" class="cp5-db sec" data-x="1">Fechar</button>'; return; }
+      b.innerHTML = '<h3>Palco Offline pelo Drive</h3>' +
+        '<p>No Palco Offline, toque em <b>Atualizar do Drive</b> e cole este código uma vez. Depois disso, com internet, um toque traz a biblioteca mais nova.</p>' +
+        '<input id="cp5-dcode" readonly value="' + esc(c) + '" aria-label="Código do Palco Offline">' +
+        '<p class="cp5-sub">Quem tiver este código lê a sua biblioteca inteira, então não mande para ninguém. Se ele vazar, toque em Trocar código: o antigo para de funcionar na hora.</p>' +
+        '<div class="cp5-drow"><button type="button" class="cp5-db" data-c="1">Copiar código</button><button type="button" class="cp5-db sec" data-t="1">Trocar código</button></div>' +
+        '<button type="button" class="cp5-db sec" data-x="1" style="width:100%">Fechar</button>';
+    }).withFailureHandler(function(e){
+      b.innerHTML = '<h3>Palco Offline pelo Drive</h3><p>Só o dono do app pega este código.</p><p class="cp5-sub">' + esc(String(e && e.message || e).slice(0, 160)) + '</p><button type="button" class="cp5-db sec" data-x="1">Fechar</button>';
+    }).cpPalcoCodigo(ownerKey5(), trocar === true);
+  }
+  function ownerBtn(){
+    var am = $i('cp-am-open'); if (!am || $i('cp5-dopen')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'cp5-dopen'; b.className = am.className;
+    b.innerHTML = '<span class="text-slate-600 dark:text-slate-300">Palco Offline pelo Drive</span><span class="text-[11px] font-bold text-sky-500">Código</span>';
+    b.addEventListener('click', function(){ try { if (typeof toggleMobileSidebar === 'function') toggleMobileSidebar(false); } catch (e) {} openCodeBox(false); });
+    am.parentNode.insertBefore(b, am.nextSibling);
+  }
+  /* Palco Offline: botão Atualizar do Drive */
+  function askCode(then){
+    var b = box5('<h3>Atualizar do Drive</h3>' +
+      '<p>Cole o código do Palco. Ele fica no app principal: menu › <b>Palco Offline pelo Drive</b> › Copiar código. Só o seu aparelho de dono mostra esse código.</p>' +
+      '<input id="cp5-dcode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole o código aqui" aria-label="Código do Palco">' +
+      '<div class="cp5-drow"><button type="button" class="cp5-db" data-ok="1">Atualizar</button><button type="button" class="cp5-db sec" data-x="1">Cancelar</button></div>');
+    var inp = $i('cp5-dcode'); setTimeout(function(){ try { inp.focus(); } catch (e) {} }, 50);
+    b.querySelector('[data-ok]').addEventListener('click', function(){
+      var c = cleanCode(inp.value);
+      if (c.length < 32) { inp.style.borderColor = '#ef4444'; toast('Esse código não está completo. Copie de novo no app principal.'); return; }
+      try { localStorage.setItem(CP5_CODE, c); } catch (e) {}
+      close5(); then(c);
+    });
+  }
+  var busy5 = false;
+  function updateFromDrive(){
+    if (busy5) return;
+    if (navigator.onLine === false) { toast('Sem internet agora. Atualizar do Drive precisa de internet; as músicas deste aparelho continuam abrindo.'); return; }
+    var c = ''; try { c = localStorage.getItem(CP5_CODE) || ''; } catch (e) {}
+    if (!c) { askCode(go); return; }
+    go(c);
+    function go(code){
+      busy5 = true; toast('Buscando a biblioteca no Drive…');
+      var btn = $i('cp5-drive'); if (btn) btn.disabled = true;
+      var done = function(){ busy5 = false; var x = $i('cp5-drive'); if (x) x.disabled = false; };
+      var ctl = window.AbortController ? new AbortController() : null;
+      var tm = setTimeout(function(){ try { ctl && ctl.abort(); } catch (e) {} }, 60000);
+      fetch(CP5_APP + '?palco=' + encodeURIComponent(code) + '&t=' + Date.now(), { cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ctl ? ctl.signal : undefined })
+        .then(function(r){ return r.text(); })
+        .then(function(t){
+          clearTimeout(tm); done();
+          var j = null; try { j = JSON.parse(String(t).replace(/^﻿/, '')); } catch (e) {}
+          if (j && j.erro === 'codigo') { try { localStorage.removeItem(CP5_CODE); } catch (e) {} toast('Esse código não vale mais. Pegue o novo no app principal (menu › Palco Offline pelo Drive) e toque de novo.'); return; }
+          if (j && j.erro) { toast('O Drive não respondeu agora (' + String(j.erro).slice(0, 80) + '). Tente de novo daqui a pouco.'); return; }
+          if (!j || !Array.isArray(j.songs)) { toast('Não consegui ler a resposta do Drive. Tente de novo com internet boa.'); return; }
+          if (typeof window.cpPalcoLoadText === 'function') window.cpPalcoLoadText(t, 'Drive (Atualizar do Drive)');
+        })
+        .catch(function(){ clearTimeout(tm); done(); toast('Não consegui falar com o Drive agora. Confira a internet e tente de novo.'); });
+    }
+  }
+  window.cpAtualizarDoDrive = updateFromDrive;
+  function palcoBtn(){
+    var card = $i('cp-palco-card'); if (!card || $i('cp5-drive')) return;
+    var row = card.querySelector('.cpp-row'); if (!row) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'cp5-drive'; b.className = 'tap cpp-btn';
+    b.textContent = '☁️ Atualizar do Drive';
+    b.title = 'Com internet: traz a biblioteca mais nova do app principal, sem arquivo';
+    b.addEventListener('click', function(){ safe(updateFromDrive); });
+    row.appendChild(b);
+  }
+  function driveUi(){ if (isMain()) safe(ownerBtn); else safe(palcoBtn); }
+  document.addEventListener('click', function(e){
+    var t = e.target; if (!t || !t.closest || !t.closest('#cp5-dbox')) return;
+    if (t.closest('[data-x]')) { close5(); return; }
+    if (t.closest('[data-t]')) { if (t.getAttribute('data-sure') !== '1') { t.setAttribute('data-sure', '1'); t.textContent = 'Confirmar troca'; return; } openCodeBox(true); return; }
+    if (t.closest('[data-c]')) { var i = $i('cp5-dcode'); if (!i) return; try { i.select(); } catch (x) {} var ok = false; try { if (navigator.clipboard) { navigator.clipboard.writeText(i.value); ok = true; } } catch (x) {} if (!ok) { try { ok = document.execCommand('copy'); } catch (x) {} } toast(ok ? 'Código copiado. Cole no Palco Offline em Atualizar do Drive.' : 'Selecione o código e copie.'); }
+  });
+
   /* ---------- ligar ---------- */
   function after(){ safe(dockTom); safe(showBtn); safe(gestures); safe(dragSpeed); safe(function(){ applyModo(false); }); }
   function install(){
@@ -9623,8 +9725,9 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
       var oV = switchMainView;
       switchMainView = function(){ var r = oV.apply(this, arguments); safe(function(){ applyModo(false); }); if (!inStage()) closeTom(); return r; };
     } catch (e) { log(e); }
-    after();
+    after(); driveUi();
     var n = 0, iv = setInterval(function(){ after(); if (++n > 20) clearInterval(iv); }, 500);
+    setInterval(driveUi, 1500);
   }
   var tries = 0;
   function ready(){
