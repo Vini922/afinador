@@ -1519,10 +1519,36 @@
   function boot(tries) {
     var inp = input();
     if (!inp || typeof appState === 'undefined' || !window.__cpUx) { if (tries < 200) setTimeout(function () { boot(tries + 1); }, 150); return; }
-    window.__cpBusca = '2026.12.16';
+    window.__cpBusca = '2026.12.16b';
     var st = document.createElement('style'); st.id = 'cp-busca-css'; st.textContent = CSS; document.head.appendChild(st);
     try { triggerHomeHeroSearch = submit; } catch (e) {}
     window.triggerHomeHeroSearch = submit;
+    // Busca no Cifra Club direto pelo navegador (JSONP do próprio site), sem depender de serviços intermediários.
+    // Se não responder em 8 s, volta ao caminho antigo.
+    try {
+      if (typeof solrDocsFromBrowser === 'function' && !solrDocsFromBrowser.__cpJsonp) {
+        var oSolr = solrDocsFromBrowser, nJ = 0;
+        var viaJsonp = function (q) {
+          return new Promise(function (res) {
+            var cb = '__cpSolr' + (++nJ) + 'x' + Date.now(), s = document.createElement('script'), done = false;
+            var fin = function (v) { if (done) return; done = true; clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); res(v); };
+            var t = setTimeout(function () { fin(null); }, 8000);
+            window[cb] = function (d) { fin(d && d.response && Array.isArray(d.response.docs) ? d.response.docs : null); };
+            s.onerror = function () { fin(null); };
+            s.async = true;
+            s.src = 'https://solr.sscdn.co/cc/h2/?q=' + encodeURIComponent(String(q || '')) + '&callback=' + cb;
+            (document.head || document.body).appendChild(s);
+          });
+        };
+        var nova = async function (q) {
+          var docs = await viaJsonp(q);
+          if (!docs) return oSolr(q);
+          return docs.filter(function (d) { return d && d.m && d.a && d.u && d.d; });
+        };
+        nova.__cpJsonp = 1;
+        solrDocsFromBrowser = nova; window.solrDocsFromBrowser = nova;
+      }
+    } catch (e) {}
     function wire() {
       var inp = input(); if (!inp || inp.__cpBusca) return; inp.__cpBusca = 1;
       inp.placeholder = 'Buscar nas suas cifras: música, artista ou letra';
