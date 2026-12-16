@@ -719,7 +719,7 @@
     var n = t.hasAttribute('data-pl') ? Number(t.getAttribute('data-pl')) : verseOfTr(t);
     if (n == null || !songLines().some(function(it){ return it.n === n; })) return;
     e.stopPropagation(); e.preventDefault();
-    listenLine(n, false);
+    listenLine(n, window.cpModoLoop === true); // modo Ensaiar: o verso se repete
   }
 
   /* ---------- ajuda na letra com um toque: tudo / so a pronuncia / so a letra (para o palco) ---------- */
@@ -1741,6 +1741,380 @@
     if (window.__cpTradIgual) return;
     tries++;
     if (ready()) { install(); return; }
+    if (tries < 600) setTimeout(boot, 100);
+  }
+  boot();
+})();
+
+/* ===== Cinco ideias (16/12): 2 Tom num botão só, 5 Começar show, 3 Gestos na letra, 1 Modos Tocar/Ensaiar/Aprender.
+   Vale para os dois apps (o principal carrega este mesmo arquivo). Tudo funciona sem internet.
+   Para desligar tudo de uma vez: localStorage.setItem('cp-cinco-off','1') e recarregar. */
+(function(){
+  'use strict';
+  if (window.__cpCinco) return;
+  try { if (localStorage.getItem('cp-cinco-off') === '1') return; } catch (e) {}
+  function $i(id){ return document.getElementById(id); }
+  function log(e){ try { console.warn('[cp-cinco]', e); } catch (x) {} }
+  function safe(fn){ try { return fn(); } catch (e) { log(e); } }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function lget(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lset(k, v){ try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function toast(m){ try { showToast(m); } catch (e) {} }
+  function inStage(){ try { return viewState.currentView === 'stage'; } catch (e) { return false; } }
+  function song(){ try { return findSong(viewState.activeSongId); } catch (e) { return null; } }
+  function ver(){ try { return getActiveVersionData(song()); } catch (e) { return null; } }
+
+  function css(){
+    if ($i('cp5-css')) return;
+    var st = document.createElement('style'); st.id = 'cp5-css';
+    st.textContent =
+      '.cp5-gone{display:none!important}' +
+      '#cp5-bd{position:fixed;inset:0;z-index:58;background:transparent}' +
+      '#cp5-tom .cp5-row{display:flex;align-items:center;gap:8px;padding:4px 4px 8px}' +
+      '#cp5-tom .cp5-st{flex:1;min-height:56px;border:0;border-radius:14px;background:rgba(148,163,184,.18);color:inherit;font-size:16px;font-weight:800;cursor:pointer}' +
+      '#cp5-tom .cp5-k{min-width:86px;text-align:center;font-size:28px;font-weight:900;line-height:1.05}' +
+      '#cp5-tom .cp5-k small{display:block;font-size:11px;font-weight:700;opacity:.65}' +
+      '#cp5-tom .cp2-mi[disabled]{opacity:.45}' +
+      '#cp5-tom select{width:100%;min-height:46px;border-radius:12px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;padding:0 10px}' +
+      '#cp5-tom select option{color:#0f172a}' +
+      '#cp5-tom .cp5-lab{display:block;font-size:12px;font-weight:700;opacity:.7;padding:6px 12px 4px}' +
+      '#cp5-tom .cp5-sel{padding:0 8px 6px}' +
+      '#cp5-show{margin-left:0}' +
+      '#cp5-modo{display:inline-flex;flex:none}' +
+      '#cp5-modo button{min-height:32px;padding:0 10px;font-size:12px}' +
+      '.cp2-seg button.on,#cp5-modo button.on{background:#f59e0b;color:#0f172a}' +
+      '#cp5-ens{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px}' +
+      '#cp5-ens button{min-height:36px;padding:0 12px;border:0;border-radius:12px;background:rgba(148,163,184,.18);color:inherit;font-size:13px;font-weight:700;cursor:pointer}' +
+      '#cp5-ens button.on{background:#f59e0b;color:#0f172a}' +
+      '#cp5-ens .cp5-dica{flex-basis:100%;font-size:12px;opacity:.75;line-height:1.35}' +
+      'body.cp5-tocar #stage-cifra-body .pron-line,body.cp5-tocar #stage-cifra-body .translation-line,body.cp5-tocar #english-tools,body.cp5-tocar #cp-aj,body.cp5-tocar #cp-pron-bar{display:none!important}' +
+      'body.cp5-tocar #stage-tools-row>*:not(#cp5-modo){display:none!important}' +
+      '#cp5-vel{position:fixed;z-index:70;pointer-events:none;padding:6px 10px;border-radius:12px;background:#0f172a;color:#fde68a;font:800 13px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap}' +
+      '#cp5-vel.hidden{display:none}' +
+      '#dock-play{touch-action:none}' +
+      '#cp5-gest{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;pointer-events:none;padding:10px 16px;border-radius:16px;background:rgba(15,23,42,.88);color:#fff;font:800 16px/1.2 system-ui,-apple-system,sans-serif;opacity:0;transition:opacity .18s}' +
+      '#cp5-gest.show{opacity:1}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  /* ---------- 2) Tom num botão só ---------- */
+  var pop = null, bd = null;
+  function closeTom(){ if (pop) { pop.remove(); pop = null; } if (bd) { bd.remove(); bd = null; } }
+  function keyNow(){ var ck = $i('stage-current-key'); return ck ? ck.textContent.trim() : ''; }
+  function keyOrig(){ var b = $i('stage-original-key-badge'); var m = b && b.textContent.match(/\(original ([^)]+)\)/); return m ? m[1] : ''; }
+  function capoTxt(){ var v = ver(); var c = v && v.capo ? String(v.capo) : ''; return c ? c : 'sem capo'; }
+  function renderTom(){
+    if (!pop) return;
+    var k = keyNow(), o = keyOrig();
+    var vs = $i('voice-select'), opts = vs ? vs.innerHTML : '';
+    var pin = $i('pin-key-btn'), canPin = !!(pin && !pin.classList.contains('hidden'));
+    pop.innerHTML =
+      '<div class="cp2-ph"><b>Tom</b><span>' + (o ? 'original ' + esc(o) : 'tom original') + '</span><button type="button" class="tap cp2-x" data-a="x" aria-label="Fechar">✕</button></div>' +
+      '<div class="cp5-row"><button type="button" class="tap cp5-st" data-a="down" aria-label="Baixar meio tom">− ½ tom</button>' +
+      '<span class="cp5-k" aria-live="polite">' + esc(k || '—') + '<small>' + (o ? 'mudado' : 'original') + '</small></span>' +
+      '<button type="button" class="tap cp5-st" data-a="up" aria-label="Subir meio tom">+ ½ tom</button></div>' +
+      '<button type="button" class="tap cp2-mi" data-a="orig"' + (o ? '' : ' disabled') + '>Voltar ao tom original' + (o ? ' (' + esc(o) + ')' : '') + '</button>' +
+      '<button type="button" class="tap cp2-mi" data-a="capo">Capotraste<span style="opacity:.7">' + esc(capoTxt()) + ' ›</span></button>' +
+      '<button type="button" class="tap cp2-mi" data-a="nota">♪ Ouvir a nota do tom</button>' +
+      (canPin ? '<button type="button" class="tap cp2-mi" data-a="pin">Salvar ' + esc(k) + ' como tom desta música</button>' : '') +
+      (opts ? '<label class="cp5-lab" for="cp5-voz">Cantor</label><div class="cp5-sel"><select id="cp5-voz" aria-label="Tom de cada cantor">' + opts + '</select></div>' : '');
+    var sel = $i('cp5-voz'); if (sel && vs) sel.value = vs.value;
+  }
+  function placeTom(){
+    var w = Math.min(380, window.innerWidth - 16), dk = $i('dock-key');
+    var r = dk && dk.getBoundingClientRect ? dk.getBoundingClientRect() : null;
+    if (!r || !r.width) { var h = $i('stage-top-header'); r = h && h.offsetParent ? h.getBoundingClientRect() : { bottom: 60, left: 8 }; }
+    pop.style.width = w + 'px';
+    pop.style.left = (window.innerWidth < 480 ? 8 : Math.min(Math.max(8, r.left - 40), window.innerWidth - w - 8)) + 'px';
+    var top = Math.max(8, Math.round((r.bottom || 60) + 6)); if (top > window.innerHeight * 0.55) top = 8;
+    pop.style.top = top + 'px'; pop.style.maxHeight = (window.innerHeight - top - 12) + 'px';
+  }
+  function openTom(){
+    if (pop) { closeTom(); return; }
+    try { if (typeof cp2ClosePop === 'function') cp2ClosePop(); } catch (e) {}
+    bd = document.createElement('div'); bd.id = 'cp5-bd'; bd.className = 'no-print';
+    bd.addEventListener('click', closeTom);
+    pop = document.createElement('div'); pop.id = 'cp5-tom'; pop.className = 'cp2-pop no-print'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Tom');
+    document.body.appendChild(bd); document.body.appendChild(pop);
+    renderTom(); placeTom();
+    pop.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b || b.disabled) return;
+      var a = b.getAttribute('data-a');
+      safe(function(){
+        if (a === 'x') closeTom();
+        else if (a === 'down' || a === 'up') { transposeActiveSong(a === 'up' ? 1 : -1); setTimeout(renderTom, 30); }
+        else if (a === 'orig') { resetTranspose(); setTimeout(renderTom, 30); }
+        else if (a === 'capo') { closeTom(); openCapoSheet(); }
+        else if (a === 'nota') playPitchCue();
+        else if (a === 'pin') { pinCurrentTransposedKey(); setTimeout(renderTom, 30); }
+      });
+    });
+    pop.addEventListener('change', function(e){
+      if (!e.target || e.target.id !== 'cp5-voz') return;
+      var v = e.target.value; if (!v) return;
+      safe(function(){
+        var vs = $i('voice-select'); if (vs) vs.value = v;
+        if (v === '__save' || v === '__remove') { closeTom(); applyVoice(v); return; }
+        applyVoice(v); setTimeout(renderTom, 30);
+      });
+    });
+  }
+  window.cpTomPainel = openTom;
+  function dockTom(){
+    var dock = $i('stage-dock'); if (!dock) return;
+    Array.prototype.forEach.call(dock.querySelectorAll('button[onclick]'), function(b){
+      var oc = b.getAttribute('onclick') || '';
+      if (/transposeActiveSong\(\s*-?1\s*\)/.test(oc)) b.classList.add('cp5-gone');
+    });
+    var cap = $i('dock-capo'); if (cap) cap.classList.add('cp5-gone');
+    var dk = $i('dock-key');
+    if (dk) {
+      var t = 'Tom: toque para mudar o tom, o capo e o cantor';
+      if (dk.title !== t) dk.title = t;
+      if (dk.getAttribute('aria-label') !== 'Tom: mudar o tom, o capo e o cantor') dk.setAttribute('aria-label', 'Tom: mudar o tom, o capo e o cantor');
+      dk.setAttribute('aria-haspopup', 'dialog');
+    }
+    var sheet = $i('stage-sheet');
+    if (sheet) Array.prototype.forEach.call(sheet.querySelectorAll('.sheet-sec'), function(sec){
+      var h = sec.querySelector('h3'); var n = h ? h.textContent.trim() : '';
+      if (n === 'Tom e cantores' || n === 'Tom') sec.classList.add('cp5-gone');
+    });
+    if (pop) renderTom();
+  }
+  function wireTom(){
+    // o toque em Tom abre a faixa (antes voltava ao tom original direto)
+    window.addEventListener('click', function(e){
+      var dk = e.target && e.target.closest ? e.target.closest('#dock-key') : null;
+      if (!dk) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      safe(openTom);
+    }, true);
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && pop) { e.stopImmediatePropagation(); closeTom(); } }, true);
+    window.addEventListener('resize', function(){ if (pop) placeTom(); });
+  }
+
+  /* ---------- 5) Começar show ---------- */
+  function startShow(){
+    var sl = null, ids = [];
+    try { sl = findSetlist(viewState.activeSetlistId); ids = sl ? validSongIdsOf(sl) : []; } catch (e) { log(e); }
+    if (!sl || !ids.length) { try { playSetlistDirectly(viewState.activeSetlistId); } catch (e) { toast('Adicione músicas a este repertório antes de tocar.'); } return; }
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    selectSong(ids[0], sl.id);
+    var n = 0;
+    (function go(){
+      if (inStage()) {
+        safe(function(){ document.documentElement.scrollTop = 0; var c = $i('stage-scroll-container'); if (c) c.scrollTop = 0; });
+        safe(startShowMode);
+        setTimeout(function(){ toast('Show começou: ' + ids.length + (ids.length === 1 ? ' música' : ' músicas') + '. Pedal pronto. Para mexer na tela, segure “Segure para liberar”.'); }, 60);
+        return;
+      }
+      if (++n < 30) setTimeout(go, 50);
+    })();
+  }
+  window.cpComecarShow = startShow;
+  function showBtn(){
+    var play = $i('play-setlist-btn'); if (!play || $i('cp5-show')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'cp5-show';
+    b.className = play.className; b.style.background = '#0ea5e9'; b.style.color = '#0f172a';
+    b.title = 'Começar show: abre a primeira música com os botões escondidos, a tela sempre acesa e o pedal pronto';
+    b.setAttribute('aria-label', 'Começar show');
+    b.innerHTML = '🎤 <span>Começar show</span>';
+    b.addEventListener('click', function(e){ e.preventDefault(); safe(startShow); });
+    play.parentNode.insertBefore(b, play);
+  }
+
+  /* ---------- 3) Gestos na letra ---------- */
+  var gt = null;
+  function flash(msg){
+    var g = $i('cp5-gest'); if (!g) { g = document.createElement('div'); g.id = 'cp5-gest'; g.className = 'no-print'; g.setAttribute('aria-hidden', 'true'); document.body.appendChild(g); }
+    g.textContent = msg; g.classList.add('show'); clearTimeout(gt); gt = setTimeout(function(){ g.classList.remove('show'); }, 650);
+  }
+  var SKIP = 'button, a, select, input, textarea, label, .w, .gap, #word-pop, #stage-chords-strip, #stage-song-meta-header, #stage-next-song-card, #same-key-suggestions, #english-tools, #stage-notes, .pron-line, .translation-line, .cpa-ch, [data-chord]';
+  function colsAtivas(){ try { return colsOn(); } catch (e) { return false; } }
+  function gestures(){
+    var sc = $i('stage-scroll-container'); if (!sc || sc.__cp5) return; sc.__cp5 = true;
+    var s = null;
+    sc.addEventListener('touchstart', function(e){
+      if (e.touches.length !== 1) { s = null; return; }
+      var t = e.touches[0];
+      s = { x: t.clientX, y: t.clientY, t: Date.now(), ok: !(e.target.closest && e.target.closest('#stage-chords-strip, #stage-next-song-card, #same-key-suggestions, input, textarea, select')) };
+    }, { passive: true });
+    sc.addEventListener('touchmove', function(e){ if (s && e.touches.length !== 1) s = null; }, { passive: true });
+    sc.addEventListener('touchend', function(e){
+      var a = s; s = null;
+      if (!a || !a.ok || !inStage() || viewState.touchLocked) return;
+      var t = e.changedTouches && e.changedTouches[0]; if (!t) return;
+      var dx = t.clientX - a.x, dy = t.clientY - a.y, dt = Date.now() - a.t;
+      if (dt > 700 || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
+      if (a.x < 24 || a.x > window.innerWidth - 24) return; // borda: gesto do próprio iPhone para voltar
+      if (colsAtivas()) return; // em colunas o deslizar rola a letra para o lado
+      var sel = window.getSelection && window.getSelection(); if (sel && String(sel).length) return;
+      var step = dx < 0 ? 1 : -1;
+      flash(step > 0 ? 'Próxima música ›' : '‹ Música anterior');
+      safe(function(){ navigateSong(step); });
+    }, { passive: true });
+    // toque duplo: pausa ou retoma a rolagem (quando "Toque na letra" está desligado)
+    var last = null;
+    sc.addEventListener('click', function(e){
+      if (!inStage() || viewState.touchLocked) return;
+      try { if (appState.tapNavigation) { last = null; return; } } catch (x) {}
+      if (e.target.closest && e.target.closest(SKIP)) { last = null; return; }
+      var sel = window.getSelection && window.getSelection(); if (sel && String(sel).length) { last = null; return; }
+      var now = Date.now();
+      if (last && now - last.t < 380 && Math.abs(e.clientX - last.x) < 40 && Math.abs(e.clientY - last.y) < 40) {
+        last = null;
+        safe(function(){ try { if (sel && sel.removeAllRanges) sel.removeAllRanges(); } catch (x) {} toggleAutoScroll(); });
+        setTimeout(function(){ var on = false; try { on = !!viewState.isScrolling; } catch (x) {} flash(on ? '▶ Rolando' : '❚❚ Pausado'); }, 30);
+        return;
+      }
+      last = { t: now, x: e.clientX, y: e.clientY };
+    });
+    sc.addEventListener('dblclick', function(e){ if (inStage() && !(e.target.closest && e.target.closest(SKIP))) e.preventDefault(); });
+  }
+  // arrastar o botão Rolar para cima (mais rápido) ou para baixo (mais devagar)
+  function dragSpeed(){
+    var dp = $i('dock-play'); if (!dp || dp.__cp5) return; dp.__cp5 = true;
+    var d = null, swallow = false;
+    function bubble(){
+      var v = $i('cp5-vel'); if (!v) { v = document.createElement('div'); v.id = 'cp5-vel'; v.className = 'no-print hidden'; document.body.appendChild(v); }
+      var r = dp.getBoundingClientRect();
+      var txt = ''; try { txt = 'Velocidade ' + fmtLps(effectiveLps()); } catch (e) {}
+      v.textContent = txt + '  ↑ mais rápido · ↓ mais devagar';
+      v.classList.remove('hidden');
+      v.style.top = Math.max(8, r.top - 44) + 'px';
+      v.style.left = Math.max(8, Math.min(window.innerWidth - v.offsetWidth - 8, r.left + r.width / 2 - v.offsetWidth / 2)) + 'px';
+    }
+    dp.addEventListener('pointerdown', function(e){
+      if (e.button && e.button !== 0) return;
+      d = { y: e.clientY, x: e.clientX, acc: 0, on: false, id: e.pointerId };
+    });
+    dp.addEventListener('pointermove', function(e){
+      if (!d || e.pointerId !== d.id) return;
+      var dy = e.clientY - d.y;
+      if (!d.on) {
+        if (Math.abs(dy) < 14 || Math.abs(dy) < Math.abs(e.clientX - d.x)) return;
+        d.on = true; d.y = e.clientY; dy = 0;
+        try { dp.setPointerCapture(e.pointerId); } catch (x) {}
+        safe(bubble);
+      }
+      var steps = Math.trunc(-dy / 16);
+      if (steps) {
+        d.y -= steps * 16;
+        safe(function(){ setScrollPos(posFromLps(effectiveLps()) + steps, true); });
+        safe(bubble);
+      }
+    });
+    function end(){
+      if (d && d.on) { swallow = true; setTimeout(function(){ swallow = false; }, 400); var v = $i('cp5-vel'); if (v) setTimeout(function(){ v.classList.add('hidden'); }, 900); }
+      d = null;
+    }
+    dp.addEventListener('pointerup', end); dp.addEventListener('pointercancel', end);
+    dp.addEventListener('click', function(e){ if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    var t = 'Rolar: toque para rolar ou pausar; arraste para cima ou para baixo para mudar a velocidade';
+    dp.setAttribute('data-cp5', '1'); if (!dp.title || dp.title.indexOf('arraste') < 0) dp.title = t;
+  }
+
+  /* ---------- 1) Modos Tocar / Ensaiar / Aprender ---------- */
+  var MODOS = { tocar: 'Tocar', ensaiar: 'Ensaiar', aprender: 'Aprender' };
+  function modo(){ var m = lget('cp-modo'); return MODOS[m] ? m : ''; }
+  var lastApplied = null;
+  function ingles(){
+    try {
+      var v = ver(); if (!v) return 0;
+      return sanitizeCifraText(v.content).split('\n').filter(function(l){ return isLyricLine(l) && isLikelyEnglish(l); }).length;
+    } catch (e) { return 0; }
+  }
+  function aprender(){
+    var s = song(); if (!s) return;
+    if (ingles() < 2) return; // letra em português: não há o que traduzir nem pronunciar
+    try { if (window.cpPron && !cpPron.on()) cpPron.setOn(true, true); } catch (e) { log(e); }
+    try { if (!appState.showTranslation) toggleTranslation(); } catch (e) { log(e); }
+  }
+  function ensaioBar(){
+    var row = $i('stage-tools-row'); if (!row) return;
+    var bar = $i('cp5-ens');
+    if (modo() !== 'ensaiar' || !inStage()) { if (bar) bar.remove(); window.cpModoLoop = false; return; }
+    window.cpModoLoop = true;
+    if (!bar) { bar = document.createElement('div'); bar.id = 'cp5-ens'; bar.className = 'no-print'; row.parentNode.insertBefore(bar, row.nextSibling); }
+    var mOn = false, bpm = ''; try { mOn = !!metro.on; } catch (e) {}
+    var mb = $i('stage-metro-bpm'); if (mb) bpm = mb.textContent.trim();
+    var temVerso = !!document.querySelector('#stage-cifra-body .pron-line[data-pl], #stage-cifra-body .translation-line');
+    var html = '<button type="button" class="tap' + (mOn ? ' on' : '') + '" data-e="metro" aria-pressed="' + mOn + '">🥁 Metrônomo' + (bpm && bpm !== '—' ? ' ' + esc(bpm) : '') + '</button>' +
+      '<span class="cp5-dica">' + (temVerso
+        ? '🔁 Toque numa linha verde ou azul: o verso se repete, com uma pausa para você cantar junto.'
+        : '🔁 Para repetir um verso, ligue a Pronúncia ou a Tradução em Mais e toque na linha.') + '</span>';
+    if (bar.__h !== html) { bar.innerHTML = html; bar.__h = html; }
+  }
+  function seg(){
+    var row = $i('stage-tools-row'); if (!row) return;
+    var box = $i('cp5-modo');
+    if (!box) {
+      box = document.createElement('span'); box.id = 'cp5-modo'; box.className = 'cp2-seg no-print'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Jeito da tela');
+      box.addEventListener('click', function(e){
+        var b = e.target.closest ? e.target.closest('[data-m]') : null; if (!b) return;
+        e.stopPropagation(); setModo(b.getAttribute('data-m'));
+      });
+      row.insertBefore(box, row.firstChild);
+    }
+    var m = modo();
+    var html = Object.keys(MODOS).map(function(k){ return '<button type="button" class="tap' + (k === m ? ' on' : '') + '" data-m="' + k + '" aria-pressed="' + (k === m) + '">' + MODOS[k] + '</button>'; }).join('');
+    if (box.__h !== html) { box.innerHTML = html; box.__h = html; }
+  }
+  function setModo(m){
+    if (m === modo()) { lset('cp-modo', ''); applyModo(true); toast('Modo ' + MODOS[m] + ' desligado: a tela volta ao seu jeito de sempre.'); return; }
+    lset('cp-modo', m); lastApplied = null; applyModo(true);
+    toast(m === 'tocar' ? 'Tocar: só a cifra e o Rolar. Pronúncia e tradução ficam escondidas.'
+      : m === 'ensaiar' ? 'Ensaiar: metrônomo à mão e toque num verso para repetir.'
+      : (ingles() >= 2 ? 'Aprender: pronúncia e tradução ligadas.' : 'Aprender: nas músicas em inglês, liga a pronúncia e a tradução.'));
+  }
+  function applyModo(fromTap){
+    var m = modo();
+    document.body.classList.toggle('cp5-tocar', m === 'tocar' && inStage());
+    seg(); ensaioBar();
+    if (m === 'aprender' && inStage()) {
+      var id = null; try { id = viewState.activeSongId; } catch (e) {}
+      if (fromTap || id !== lastApplied) { lastApplied = id; setTimeout(function(){ safe(aprender); }, 0); }
+    }
+  }
+  function patchMetro(){
+    try {
+      var o = toggleMetronome;
+      toggleMetronome = function(){ var r = o.apply(this, arguments); setTimeout(function(){ safe(ensaioBar); }, 0); return r; };
+    } catch (e) { log(e); }
+    document.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('#cp5-ens [data-e="metro"]') : null; if (!b) return;
+      safe(function(){ toggleMetronome(); });
+    });
+  }
+
+  /* ---------- ligar ---------- */
+  function after(){ safe(dockTom); safe(showBtn); safe(gestures); safe(dragSpeed); safe(function(){ applyModo(false); }); }
+  function install(){
+    window.__cpCinco = '2026.12.16';
+    css(); wireTom(); patchMetro();
+    var oR = renderStageView;
+    renderStageView = function(){ var r = oR.apply(this, arguments); after(); return r; };
+    try {
+      var oS = renderSetlistView;
+      renderSetlistView = function(){ var r = oS.apply(this, arguments); safe(showBtn); return r; };
+    } catch (e) { log(e); }
+    try {
+      var oV = switchMainView;
+      switchMainView = function(){ var r = oV.apply(this, arguments); safe(function(){ applyModo(false); }); if (!inStage()) closeTom(); return r; };
+    } catch (e) { log(e); }
+    after();
+    var n = 0, iv = setInterval(function(){ after(); if (++n > 20) clearInterval(iv); }, 500);
+  }
+  var tries = 0;
+  function ready(){
+    return typeof renderStageView === 'function' && typeof transposeActiveSong === 'function' && typeof navigateSong === 'function' &&
+      typeof toggleAutoScroll === 'function' && typeof startShowMode === 'function' && typeof setScrollPos === 'function' &&
+      !!document.body && !!$i('stage-dock');
+  }
+  function boot(){
+    if (window.__cpCinco) return;
+    tries++;
+    if (ready() && ((window.__cpUx2 && window.__cpNomes) || tries > 100)) { install(); return; }
     if (tries < 600) setTimeout(boot, 100);
   }
   boot();
