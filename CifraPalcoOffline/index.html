@@ -8572,8 +8572,14 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     var i = inst(), L = i === 'piano' ? [] : list(), sv = i === 'piano' ? 0 : savedIdx();
     if (cur.idx == null || cur.idx >= L.length) cur.idx = sv;
     var sh = L[cur.idx] || null;
+    var name = cur.chord, pianoNote = '';
+    if (i === 'piano') { /* teclado nao usa capo: mostra o acorde que soa */
+      var vv = ver(), cf = 0;
+      try { cf = vv && vv.capoShapes ? capoFretOf(vv) : 0; } catch (e) {}
+      if (cf) { try { name = transposeChordToken(cur.chord, cf); pianoNote = 'Com o capo na ' + cf + 'ª casa, ' + cur.chord + ' no violão soa como ' + name + '. O teclado toca ' + name + '.'; } catch (e) { name = cur.chord; } }
+    }
     var svg = '';
-    try { svg = buildChordSvgDiagram(cur.chord, i, sh ? { scale: 1.75, shape: sh } : { scale: 1.75 }); } catch (e) { svg = '<b>' + esc(cur.chord) + '</b>'; }
+    try { svg = buildChordSvgDiagram(name, i, sh ? { scale: 1.75, shape: sh } : { scale: 1.75 }); } catch (e) { svg = '<b>' + esc(name) + '</b>'; }
     var opts = Object.keys(INST).map(function(k){ return '<option value="' + k + '"' + (k === i ? ' selected' : '') + '>' + INST[k] + '</option>'; }).join('');
     var h = '<div class="cpa-top"><select data-a="inst" aria-label="Instrumento do desenho">' + opts + '</select>' +
       '<button type="button" class="cpa-x" data-a="x" aria-label="Fechar">×</button></div>' +
@@ -8587,7 +8593,7 @@ IHBvciB2ZXJpZmljYXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRy
     } else if (sh) {
       h += '<div class="cpa-note">' + posName(sh) + '</div>';
     }
-    var cn = i === 'piano' ? '' : capoNote();
+    var cn = i === 'piano' ? pianoNote : capoNote();
     if (cn) h += '<div class="cpa-note">' + cn + '</div>';
     pop.innerHTML = h;
     pop.setAttribute('aria-label', 'Desenho do acorde ' + cur.chord);
