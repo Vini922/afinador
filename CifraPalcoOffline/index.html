@@ -9293,7 +9293,7 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
       '#cp5-tom .cp5-lab{display:block;font-size:12px;font-weight:700;opacity:.7;padding:6px 12px 4px}' +
       '#cp5-tom .cp5-sel{padding:0 8px 6px}' +
       '#cp5-show{margin-left:0}' +
-      '#cp5-modo{display:inline-flex;flex:none}' +
+      '#cp5-modo-row{padding-top:8px}body.stage-ctrl-hidden #cp5-modo-row{display:none}#cp5-modo{display:inline-flex;flex:none}' +
       '#cp5-modo button{min-height:32px;padding:0 10px;font-size:12px}' +
       '.cp2-seg button.on,#cp5-modo button.on{background:#f59e0b;color:#0f172a}' +
       '#cp5-ens{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px}' +
@@ -9301,7 +9301,7 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
       '#cp5-ens button.on{background:#f59e0b;color:#0f172a}' +
       '#cp5-ens .cp5-dica{flex-basis:100%;font-size:12px;opacity:.75;line-height:1.35}' +
       'body.cp5-tocar #stage-cifra-body .pron-line,body.cp5-tocar #stage-cifra-body .translation-line,body.cp5-tocar #english-tools,body.cp5-tocar #cp-aj,body.cp5-tocar #cp-pron-bar{display:none!important}' +
-      'body.cp5-tocar #stage-tools-row>*:not(#cp5-modo){display:none!important}' +
+      'body.cp5-tocar #stage-tools-row>*{display:none!important}' +
       '#cp5-vel{position:fixed;z-index:70;pointer-events:none;padding:6px 10px;border-radius:12px;background:#0f172a;color:#fde68a;font:800 13px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap}' +
       '#cp5-vel.hidden{display:none}' +
       '#dock-play{touch-action:none}' +
@@ -9544,11 +9544,12 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
     try { if (!appState.showTranslation) toggleTranslation(); } catch (e) { log(e); }
   }
   function ensaioBar(){
-    var row = $i('stage-tools-row'); if (!row) return;
+    var row = modoRow(); if (!row) return;
     var bar = $i('cp5-ens');
     if (modo() !== 'ensaiar' || !inStage()) { if (bar) bar.remove(); window.cpModoLoop = false; return; }
     window.cpModoLoop = true;
-    if (!bar) { bar = document.createElement('div'); bar.id = 'cp5-ens'; bar.className = 'no-print'; row.parentNode.insertBefore(bar, row.nextSibling); }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'cp5-ens'; bar.className = 'no-print'; }
+    if (bar.parentNode !== row) row.appendChild(bar);
     var mOn = false, bpm = ''; try { mOn = !!metro.on; } catch (e) {}
     var mb = $i('stage-metro-bpm'); if (mb) bpm = mb.textContent.trim();
     var temVerso = !!document.querySelector('#stage-cifra-body .pron-line[data-pl], #stage-cifra-body .translation-line');
@@ -9558,8 +9559,15 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
         : '🔁 Para repetir um verso, ligue a Pronúncia ou a Tradução em Mais e toque na linha.') + '</span>';
     if (bar.__h !== html) { bar.innerHTML = html; bar.__h = html; }
   }
+  function modoRow(){
+    var meta = $i('stage-song-meta-header'); if (!meta) return null;
+    var row = $i('cp5-modo-row');
+    if (!row) { row = document.createElement('div'); row.id = 'cp5-modo-row'; row.className = 'no-print'; }
+    if (row.parentNode !== meta) meta.appendChild(row);
+    return row;
+  }
   function seg(){
-    var row = $i('stage-tools-row'); if (!row) return;
+    var row = modoRow(); if (!row) return;
     var box = $i('cp5-modo');
     if (!box) {
       box = document.createElement('span'); box.id = 'cp5-modo'; box.className = 'cp2-seg no-print'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Jeito da tela');
@@ -9567,7 +9575,7 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
         var b = e.target.closest ? e.target.closest('[data-m]') : null; if (!b) return;
         e.stopPropagation(); setModo(b.getAttribute('data-m'));
       });
-      row.insertBefore(box, row.firstChild);
+      row.appendChild(box);
     }
     var m = modo();
     var html = Object.keys(MODOS).map(function(k){ return '<button type="button" class="tap' + (k === m ? ' on' : '') + '" data-m="' + k + '" aria-pressed="' + (k === m) + '">' + MODOS[k] + '</button>'; }).join('');
