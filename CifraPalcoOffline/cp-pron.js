@@ -953,7 +953,8 @@
     var st = document.createElement('style');
     st.id = 'cp-acorde-css';
     st.textContent =
-      '#stage-cifra-body .chord-line{cursor:pointer}' +
+      '#stage-cifra-body .cpa-ch{cursor:pointer;border-radius:4px}' +
+      '#stage-cifra-body .cpa-ch.cpa-on{background:rgba(34,211,238,.25);box-shadow:0 0 0 2px rgba(34,211,238,.25)}' +
       '#cp-acorde-pop{position:fixed;z-index:9990;width:212px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:8px 10px 10px;border-radius:14px;' +
         'background:#0f172a;color:#e2e8f0;border:1px solid rgba(34,211,238,.45);box-shadow:0 12px 32px rgba(0,0,0,.45);font-family:Inter,system-ui,sans-serif}' +
       'html:not(.dark) #cp-acorde-pop,html.theme-sunlight #cp-acorde-pop{background:#fff;color:#0f172a;border-color:rgba(8,145,178,.5);box-shadow:0 12px 32px rgba(15,23,42,.25)}' +
@@ -992,11 +993,54 @@
           var b = rs[k];
           if (x < b.left - 8 || x > b.right + 8 || y < b.top - 10 || y > b.bottom + 10) continue;
           var d = Math.abs(x - (b.left + b.right) / 2) + Math.abs(y - (b.top + b.bottom) / 2) / 2;
-          if (!best || d < best.d) best = { d: d, chord: c, rect: b };
+          if (!best || d < best.d) best = { d: d, chord: c, rect: b, node: n };
         }
       }
     }
     return best;
+  }
+
+  /* cada acorde da letra vira um pedacinho tocavel (o texto e o alinhamento nao mudam) */
+  function wrapLine(line){
+    if (line.getAttribute('data-cpa') === '1') return;
+    line.setAttribute('data-cpa', '1');
+    var w = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, null), n, nodes = [];
+    while ((n = w.nextNode())) {
+      var par = n.parentNode;
+      if (par && par.closest && par.closest('.chord-note,.section-tag-inline,.section-tag,.cpa-ch')) continue;
+      nodes.push(n);
+    }
+    nodes.forEach(function(t){
+      var s = t.data, re = /\S+/g, m, last = 0, frag = null;
+      while ((m = re.exec(s))) {
+        var c = null;
+        try { c = chordFromToken(m[0]); } catch (e) {}
+        if (!c) continue;
+        frag = frag || document.createDocumentFragment();
+        if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+        var sp = document.createElement('span');
+        sp.className = 'cpa-ch';
+        sp.textContent = m[0];
+        frag.appendChild(sp);
+        last = m.index + m[0].length;
+      }
+      if (!frag) return;
+      if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+      t.parentNode.replaceChild(frag, t);
+    });
+  }
+  var wrapPending = false;
+  function wrapAll(){
+    wrapPending = false;
+    var body = $i('stage-cifra-body');
+    if (!body) return;
+    var ls = body.querySelectorAll('.chord-line:not([data-cpa])');
+    for (var i = 0; i < ls.length; i++) { try { wrapLine(ls[i]); } catch (e) {} }
+  }
+  function wrapSoon(){
+    if (wrapPending) return;
+    wrapPending = true;
+    (window.requestAnimationFrame || setTimeout)(wrapAll);
   }
 
   function list(){ try { return chordVariations(cur.chord, inst()); } catch (e) { return []; } }
@@ -1056,7 +1100,13 @@
     pop.style.left = Math.round(left) + 'px';
     pop.style.top = Math.round(top) + 'px';
   }
-  function open(chord, rect){
+  var onSpan = null;
+  function mark(sp){
+    if (onSpan && onSpan !== sp) onSpan.classList.remove('cpa-on');
+    onSpan = sp || null;
+    if (onSpan) onSpan.classList.add('cpa-on');
+  }
+  function open(chord, rect, sp){
     if (!pop) {
       pop = document.createElement('div');
       pop.id = 'cp-acorde-pop';
@@ -1067,9 +1117,11 @@
     }
     cur = { chord: chord, rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }, idx: null, sid: viewState.activeSongId };
     pop.style.display = 'block';
+    mark(sp);
     paint();
   }
   function close(){
+    mark(null);
     if (!pop || !cur) return;
     pop.style.display = 'none';
     pop.innerHTML = '';
@@ -1113,11 +1165,19 @@
     try { if (viewState.currentView !== 'stage' || viewState.touchLocked) line = null; } catch (er) {}
     var sel = window.getSelection && window.getSelection();
     if (sel && String(sel).length > 0) line = null;
-    var hit = line ? hitChord(line, e.clientX, e.clientY) : null;
+    var hit = null;
+    var sp = line && e.target.closest('.cpa-ch');
+    if (sp) {
+      var c0 = null;
+      try { c0 = chordFromToken(sp.textContent); } catch (er) {}
+      var rr = sp.getBoundingClientRect();
+      if (c0) hit = { chord: c0, rect: rr, sp: sp };
+    }
+    if (!hit && line) hit = hitChord(line, e.clientX, e.clientY);
     if (hit) {
       e.stopPropagation(); e.preventDefault();
       if (cur && cur.chord === hit.chord && Math.abs(cur.rect.top - hit.rect.top) < 2 && Math.abs(cur.rect.left - hit.rect.left) < 2) { close(); return; }
-      open(hit.chord, hit.rect);
+      open(hit.chord, hit.rect, hit.sp || (hit.node && hit.node.parentNode && hit.node.parentNode.classList && hit.node.parentNode.classList.contains('cpa-ch') ? hit.node.parentNode : null));
       return;
     }
     if (cur) {
@@ -1139,6 +1199,8 @@
     if (window.__cpAcordePop) return;
     window.__cpAcordePop = '2026.12.16';
     css();
+    try { new MutationObserver(wrapSoon).observe($i('stage-cifra-body'), { childList: true, subtree: true }); } catch (e) {}
+    wrapAll();
     document.addEventListener('click', onClick, true);
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('keydown', function(e){ if (cur && e.key === 'Escape') { close(); e.stopPropagation(); } }, true);
