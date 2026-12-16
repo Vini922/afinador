@@ -9696,7 +9696,7 @@ YXJJbnN0YWxhY2FvKS4KICAgIHdpbmRvdy5fX2NpZnJhUGFsY29SZWFkeSA9IHRydWU7Cg
   function palcoBtn(){
     var card = $i('cp-palco-card'); if (!card || $i('cp5-drive')) return;
     var row = card.querySelector('.cpp-row'); if (!row) return;
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'cp5-drive'; b.className = 'tap cpp-btn';
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'cp5-drive'; b.className = 'tap cpp-btn cpp-main';
     b.textContent = '☁️ Atualizar do Drive';
     b.title = 'Com internet: traz a biblioteca mais nova do app principal, sem arquivo';
     b.addEventListener('click', function(){ safe(updateFromDrive); });
