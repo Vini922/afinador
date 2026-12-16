@@ -1429,3 +1429,120 @@
   }
   boot();
 })();
+
+/* Busca do início (16/12): o campo "O que você vai tocar hoje?" procura só nas cifras salvas.
+   Importar da internet fica no botão "+ Adicionar cifra" (e no atalho no fim da lista). */
+(function () {
+  if (window.__cpBusca) return;
+  var CSS = '#cp-hs-res{margin-top:8px;max-width:36rem;border-radius:14px;background:#fff;color:#0f172a;border:1px solid #e2e8f0;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:55vh;overflow:auto;padding:6px;position:relative;z-index:30}' +
+    'html.dark #cp-hs-res{background:#0f172a;color:#e2e8f0;border-color:#334155}' +
+    '#cp-hs-res .cp-hs-lab{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.6;padding:8px 10px 4px}' +
+    '#cp-hs-res .cp-hs-empty{font-size:13px;padding:10px;opacity:.85}' +
+    '#cp-hs-res .cp-hs-art{display:flex;width:100%;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;font-size:13px;font-weight:700;text-align:left}' +
+    '#cp-hs-res .cp-hs-art:hover{background:rgba(148,163,184,.15)}' +
+    '#cp-hs-res .cp-hs-art small{font-weight:600;opacity:.6;margin-left:auto}' +
+    '#cp-hs-res .cp-hs-more,#cp-hs-res .cp-hs-web{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700}' +
+    '#cp-hs-res .cp-hs-web{border-top:1px solid rgba(148,163,184,.3);margin-top:4px;border-radius:0 0 12px 12px}';
+  var MAX_ART = 5, MAX_SONG = 8, MAX_LYR = 5, timer = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { try { return escapeHtml(s); } catch (e) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); } }
+  function jsA(s) { try { return jsArg(s); } catch (e) { return JSON.stringify(String(s)).replace(/"/g, '&quot;'); } }
+  function input() { return $('home-hero-search-input'); }
+  function box() {
+    var b = $('cp-hs-res'); if (b) return b;
+    var inp = input(); var f = inp && inp.closest('form'); if (!f) return null;
+    b = document.createElement('div'); b.id = 'cp-hs-res'; b.className = 'hidden'; b.setAttribute('role', 'listbox'); b.setAttribute('aria-label', 'Resultados nas suas cifras');
+    f.parentNode.insertBefore(b, f.nextSibling);
+    return b;
+  }
+  function hide() { var b = $('cp-hs-res'); if (b) { b.classList.add('hidden'); b.innerHTML = ''; } }
+  function find(q) {
+    var split = { artists: [], songs: [], lyrics: [] };
+    try { split = splitLibrarySearch(appState.songs, q); } catch (e) {
+      var n = String(q).toLowerCase();
+      split.songs = (appState.songs || []).filter(function (s) { return (s.title + ' ' + s.artist).toLowerCase().indexOf(n) >= 0; });
+    }
+    split.lyrics = split.lyrics || [];
+    return split;
+  }
+  function songRow(s) {
+    try { return sideSongRowHtml(s, currentKeyOf(getActiveVersionData(s))); } catch (e) {
+      return '<button type="button" onclick="selectSong(' + jsA(s.id) + ', null)" class="cp-hs-art">' + esc(s.title) + '<small>' + esc(s.artist) + '</small></button>';
+    }
+  }
+  function lyrRow(r) {
+    try { return lyricRowHtml('side', r.song, r.match); } catch (e) { return songRow(r.song); }
+  }
+  function render(q, fromSubmit) {
+    var b = box(); if (!b) return null;
+    if (!q) { hide(); return null; }
+    var sp = find(q), h = '';
+    var nA = sp.artists.length, nS = sp.songs.length, nL = sp.lyrics.length, total = nA + nS + nL;
+    if (nA) h += '<p class="cp-hs-lab">Artistas</p>' + sp.artists.slice(0, MAX_ART).map(function (g) {
+      return '<button type="button" class="tap cp-hs-art" onclick="cpHomeArtist(' + jsA(g.key) + ')"><span>' + esc(g.name) + '</span><small>' + g.songs.length + ' ' + (g.songs.length > 1 ? 'cifras' : 'cifra') + ' ›</small></button>';
+    }).join('');
+    if (nS) h += '<p class="cp-hs-lab">Músicas</p>' + sp.songs.slice(0, MAX_SONG).map(songRow).join('');
+    if (nL) h += '<p class="cp-hs-lab">Na letra</p>' + sp.lyrics.slice(0, MAX_LYR).map(lyrRow).join('');
+    var shown = Math.min(nA, MAX_ART) + Math.min(nS, MAX_SONG) + Math.min(nL, MAX_LYR);
+    if (total > shown) h += '<button type="button" class="tap cp-hs-more text-amber-600 dark:text-amber-400" onclick="cpHomeAll()">Ver os ' + total + ' resultados</button>';
+    if (!total) h += '<p class="cp-hs-empty">Nenhuma cifra sua com “' + esc(q) + '”.</p>';
+    h += '<button type="button" class="tap cp-hs-web text-amber-600 dark:text-amber-400" onclick="cpHomeWeb()">' + (total ? 'Não é nenhuma dessas? ' : '') + 'Buscar “' + esc(q) + '” na internet para adicionar</button>';
+    b.innerHTML = h; b.classList.remove('hidden');
+    return sp;
+  }
+  window.cpHomeArtist = function (key) {
+    hide();
+    try { openLibraryArtist('home', key); } catch (e) {}
+    setTimeout(function () { var hf = $('home-library-filter'); if (hf) hf.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+  };
+  window.cpHomeAll = function () {
+    var q = (input() && input().value || '').trim(); hide();
+    var hf = $('home-library-filter');
+    if (hf) { hf.value = q; try { libShowAll.home = false; } catch (e) {} try { renderHomeLibrary(); } catch (e) {} hf.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  };
+  window.cpHomeWeb = function () {
+    var q = (input() && input().value || '').trim(); hide();
+    try { openImportModal('online'); } catch (e) { return; }
+    var o = $('online-search-input');
+    if (o && q) { o.value = q; try { searchOnlineCifras(); } catch (e) {} }
+  };
+  function submit() {
+    var inp = input(); var q = (inp && inp.value || '').trim();
+    if (!q) { if (inp) inp.focus(); return; }
+    var sp = render(q, true);
+    if (sp && !sp.artists.length && sp.songs.length + sp.lyrics.length === 1) {
+      var s = sp.songs[0] || sp.lyrics[0].song; hide();
+      try { selectSong(s.id, null); } catch (e) {}
+    }
+  }
+  function boot(tries) {
+    var inp = input();
+    if (!inp || typeof appState === 'undefined' || !window.__cpUx) { if (tries < 200) setTimeout(function () { boot(tries + 1); }, 150); return; }
+    window.__cpBusca = '2026.12.16';
+    var st = document.createElement('style'); st.id = 'cp-busca-css'; st.textContent = CSS; document.head.appendChild(st);
+    try { triggerHomeHeroSearch = submit; } catch (e) {}
+    window.triggerHomeHeroSearch = submit;
+    function wire() {
+      var inp = input(); if (!inp || inp.__cpBusca) return; inp.__cpBusca = 1;
+      inp.placeholder = 'Buscar nas suas cifras: música, artista ou letra';
+      inp.setAttribute('aria-label', 'Buscar nas suas cifras');
+      inp.setAttribute('autocomplete', 'off');
+      var f = inp.closest('form');
+      if (f) {
+        f.onsubmit = function (e) { e.preventDefault(); submit(); return false; };
+        var btn = f.querySelector('button'); if (btn) { btn.setAttribute('aria-label', 'Buscar nas suas cifras'); btn.title = 'Buscar nas suas cifras'; }
+      }
+      inp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { render((inp.value || '').trim()); }, 160); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hide(); } });
+    }
+    wire();
+    new MutationObserver(function () { if (input() && !input().__cpBusca) wire(); }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('click', function (e) {
+      var b = $('cp-hs-res'); if (!b || b.classList.contains('hidden')) return;
+      if (b.contains(e.target) && e.target.closest('button')) { setTimeout(hide, 0); return; }
+      if (!b.contains(e.target) && !(input() && input().closest('form') && input().closest('form').contains(e.target))) hide();
+    }, true);
+  }
+  if (typeof document !== 'undefined') boot(0);
+})();
