@@ -1230,3 +1230,202 @@
   }
   boot();
 })();
+
+/* Nomes e uso (16/12/2026): as 19 propostas do teste de uso, nos dois apps.
+   Só muda nomes, dicas e onde as coisas aparecem; nenhuma função nova e nenhuma removida.
+   1 repertório: botão ✎ com nome e dica certa da duração; 2 diagramas na afinação da cifra;
+   5 Pedidos com lupa; 6 "+ Adicionar cifra"; 7 aba "Cifra Club"; 8 status do Drive em palavras simples;
+   9 Mais só liga/desliga (tamanho da letra e ajustar ficam em Ajustes); 10 "Esconder botões" e "Modo show";
+   11 metrônomo; 12 salvar o tom e ouvir a nota; 13 "Só acorde básico"; 14 botão "Na letra" menor;
+   15 tom com o original; 16 vocabulário; 17 botões de Esta música; 18 "Nenhum repertório criado."; 19 dicas. */
+(function(){
+  'use strict';
+  if (window.__cpNomes) return;
+  var tries = 0;
+  function $i(id){ return document.getElementById(id); }
+  function log(e){ try { console.error('cpNomes', e); } catch (_) {} }
+  function safe(fn){ try { return fn(); } catch (e) { log(e); } }
+  function setText(el, txt){ if (el && el.textContent !== txt) el.textContent = txt; }
+  function setAttr(el, k, v){ if (el && el.getAttribute(k) !== v) el.setAttribute(k, v); }
+  var LUPA = '<path d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z"/>';
+
+  /* 2) diagramas na afinação escrita na cifra: cada música já guarda a sua afinação de diagrama (song.view);
+     quando a música ainda não tem uma escolhida, abre na afinação do campo "Afinação" da cifra. */
+  var TUNE_MAP = { 'Drop D': 'D A D G B E', 'Meio tom abaixo': 'Eb Ab Db Gb Bb Eb', 'Um tom abaixo': 'D G C F A D' };
+
+  function apply(){
+    /* 1) repertório */
+    var ren = document.querySelector('#setlist-view [onclick="openRenameSetlistModal()"]') || document.querySelector('[onclick="openRenameSetlistModal()"]');
+    if (ren) { setText(ren, '✎ Renomear'); setAttr(ren, 'aria-label', 'Renomear repertório'); }
+    var tot = $i('cp2-sl-total');
+    if (tot && tot.textContent.indexOf('(preencha em Editar)') >= 0) setText(tot, tot.textContent.replace('(preencha em Editar)', '(abra a música e toque em Ajustes › Editar)'));
+    /* 5) Pedidos com lupa */
+    Array.prototype.forEach.call(document.querySelectorAll('[onclick="openPicker()"]'), function(b){
+      var sp = b.querySelector('span'); if (sp) setText(sp, 'Pedidos');
+      var p = b.querySelector('svg path'); if (p && p.getAttribute('d') !== 'M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z') p.parentNode.innerHTML = LUPA;
+      setAttr(b, 'title', 'Pedidos: achar uma música rápido (tecla /)');
+      setAttr(b, 'aria-label', 'Pedidos: achar uma música rápido');
+    });
+    /* 6) um nome só para adicionar cifra */
+    var hp = document.querySelector('#home-view header [onclick="openImportModal(\'online\')"]');
+    if (hp && /^\+\s*Cifra$/.test(hp.textContent.trim())) setText(hp, '+ Adicionar cifra');
+    var h3 = document.querySelector('#import-modal h3');
+    if (h3 && h3.textContent.trim() === 'Importar Cifra') setText(h3, 'Adicionar cifra');
+    /* 7) aba da internet diz de onde vem */
+    setText($i('tab-import-online'), 'Cifra Club');
+    /* 8) status do Drive */
+    var cs = $i('cloud-status-text');
+    if (cs) {
+      if (cs.textContent === 'Banco Protegido') setText(cs, 'Carregando do Drive…');
+      else if (cs.textContent === 'Sincronizado no Drive') setText(cs, 'Salvo no Drive');
+    }
+    /* 10) esconder botões */
+    var fs = $i('header-hide-buttons-btn');
+    if (fs) {
+      var fsp = fs.querySelector('span'); if (fsp) setText(fsp, 'Esconder botões');
+      setAttr(fs, 'title', 'Esconder os botões e deixar só a letra (tecla F)'); setAttr(fs, 'aria-label', 'Esconder os botões');
+    }
+    var show = document.querySelector('#stage-sheet [onclick="startShowMode()"]') || document.querySelector('[onclick="startShowMode()"]');
+    if (show && show.textContent !== 'Ligar') setText(show, 'Ligar');
+    /* 11) metrônomo */
+    var tap = document.querySelector('[onclick="tapTempo()"]');
+    if (tap) { setText(tap, 'Bater o tempo'); setAttr(tap, 'title', 'Bata no ritmo da música (3 vezes ou mais) para achar o andamento'); }
+    metroText();
+    /* 12) tom e nota */
+    var pin = $i('pin-key-btn'), ck = $i('stage-current-key');
+    if (pin && ck) setText(pin, 'Salvar ' + ck.textContent + ' como tom desta música');
+    var note = document.querySelector('[onclick="playPitchCue()"]');
+    if (note) setText(note, '♪ Ouvir a nota');
+    /* 13) acordes simples */
+    var sc = $i('simple-chip'); if (sc) setText(sc, 'Só acorde básico');
+    /* 15) tom com o original */
+    keyText();
+    /* 16) vocabulário */
+    Array.prototype.forEach.call(document.querySelectorAll('.qa-t'), function(el){
+      var m = el.textContent.match(/^(\d+) p\/ revisar$/);
+      if (m) setText(el, m[1] + (m[1] === '1' ? ' palavra para revisar' : ' palavras para revisar'));
+    });
+    /* 17) botões de Esta música */
+    var ab = $i('cp2-add-to-sl'), abs = ab && ab.querySelector('span'); if (abs) setText(abs, 'Pôr no repertório');
+    var sh = document.querySelector('#stage-sheet [onclick="shareCurrentSong()"] span'); if (sh) setText(sh, 'Compartilhar');
+    var ct = document.querySelector('[onclick="cleanTabsActiveVersion()"]');
+    if (ct) { var cts = ct.querySelector('span'); if (cts) setText(cts, 'Tirar tablatura'); setAttr(ct, 'title', 'Tirar as linhas de tablatura desta versão (pede confirmação)'); }
+    /* 18) repertório no menu lateral */
+    Array.prototype.forEach.call(document.querySelectorAll('#sidebar p'), function(p){ if (p.textContent === 'Nenhuma lista criada.') setText(p, 'Nenhum repertório criado.'); });
+    /* 19) dicas dos botões */
+    var tt = $i('stage-tools-toggle');
+    if (tt) { setAttr(tt, 'title', 'Ajustes da música: tom, leitura, pronúncia, metrônomo, compartilhar'); setAttr(tt, 'aria-label', 'Ajustes da música: tom, leitura, pronúncia, metrônomo, compartilhar'); }
+    var mb = $i('cp-more-btn');
+    if (mb) { setAttr(mb, 'title', 'Mais: início, pedidos, acordes, tradução, pronúncia, esconder botões'); setAttr(mb, 'aria-label', 'Mais: início, pedidos, acordes, tradução, pronúncia, esconder botões'); }
+  }
+  function metroText(){
+    var go = $i('metro-toggle-btn'); if (!go) return;
+    var t = go.textContent.trim();
+    if (t === '■ Parar') setText(go, '■ Parar metrônomo');
+    else if (t === '▶ Tocar') setText(go, '▶ Ligar metrônomo');
+  }
+  function keyText(){
+    var dk = $i('dock-key'), badge = $i('stage-original-key-badge'); if (!dk || !badge) return;
+    var lab = dk.querySelector('span:not(.hb-key)'); if (!lab) return;
+    var m = badge.textContent.match(/\(original ([^)]+)\)/);
+    setText(lab, m ? 'original ' + m[1] : 'Tom');
+    dk.classList.toggle('cp-nk-moved', !!m);
+    var ck = $i('stage-current-key'), lab2 = ck && ck.parentNode;
+    if (ck && lab2) {
+      var extra = $i('cp-nk-orig');
+      if (!extra) { extra = document.createElement('span'); extra.id = 'cp-nk-orig'; ck.parentNode.insertBefore(extra, ck.nextSibling); }
+      setText(extra, m ? ' (original ' + m[1] + ')' : '');
+    }
+  }
+
+  var queued = false;
+  function soon(){ if (queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function(){ queued = false; safe(apply); }); }
+
+  var CSS = '#cp-more .cp-font,#cp-more .cp-fit{display:none!important}' +
+    '#dock-key.cp-nk-moved span:not(.hb-key){font-size:9.5px;letter-spacing:-.01em;white-space:nowrap}' +
+    '#cp-nk-orig{opacity:.75;font-weight:600}' +
+    '#cp-aj{min-width:0!important;max-width:84px!important;padding:3px 8px!important;border-radius:11px!important;opacity:.85}' +
+    '#cp-aj small{display:none!important}#cp-aj b{font-size:11px!important}';
+
+  function install(){
+    window.__cpNomes = '2026.12.16';
+    var st = document.createElement('style'); st.id = 'cp-nomes-css'; st.textContent = CSS; document.head.appendChild(st);
+    /* 2) */
+    var oRender = renderStageView;
+    renderStageView = function(){ var r = oRender.apply(this, arguments); soon(); return r; };
+    /* numa música com afinação Drop D / meio tom / um tom, o "padrão" da afinação dos diagramas passa a ser a dela:
+       sem escolha guardada abre nela, e escolher "Padrão" fica guardado só nessa música */
+    var STD = 'E A D G B E';
+    function hasTune(song){ return !!(song && song.view && Object.prototype.hasOwnProperty.call(song.view, 'tuning')); }
+    if (typeof applySongView === 'function') {
+      var oApply = applySongView;
+      applySongView = function(song){
+        var r = oApply.apply(this, arguments);
+        var t = song && TUNE_MAP[song.tuning];
+        if (t && !hasTune(song)) appState.tuning = t;
+        return r;
+      };
+    }
+    if (typeof captureSongView === 'function') {
+      var oCap = captureSongView;
+      captureSongView = function(){
+        var song = null;
+        try { song = viewState.viewSongId ? findSong(viewState.viewSongId) : null; } catch (e) {}
+        var t = song && TUNE_MAP[song.tuning];
+        if (!t) return oCap.apply(this, arguments);
+        var cur = appState.tuning;
+        if (cur === t && !hasTune(song)) {
+          /* está na afinação da própria música: nada a guardar */
+          appState.tuning = STD;
+          try { return oCap.apply(this, arguments); } finally { appState.tuning = cur; }
+        }
+        if (cur === STD) {
+          /* escolheu "Padrão" numa música com outra afinação: guardar a escolha só nela */
+          var had = hasTune(song) && song.view.tuning === STD;
+          if (had) delete song.view.tuning;
+          var r = oCap.apply(this, arguments);
+          var v = song.view || (song.view = {});
+          if (!hasTune(song)) v.tuning = STD;
+          if (!had) { try { touch(song); } catch (e) {} }
+          return r;
+        }
+        return oCap.apply(this, arguments);
+      };
+    }
+    /* 8) */
+    var oCloud = updateCloudStatus;
+    updateCloudStatus = function(text, color){
+      if (text === 'Sincronizado no Drive') text = 'Salvo no Drive';
+      else if (text === 'Sincronizando Drive…') text = 'Carregando do Drive…';
+      return oCloud.call(this, text, color);
+    };
+    /* 6) e 10): avisos com os nomes novos */
+    var oToast = showToast;
+    showToast = function(msg){
+      if (typeof msg === 'string') {
+        msg = msg.replace(/"\+ Cifra"/g, '"+ Adicionar cifra"').replace(/\+ Cifra ›/g, '+ Adicionar cifra ›')
+          .replace(/^Tela cheia: os controles/, 'Botões escondidos: os controles');
+        var a = Array.prototype.slice.call(arguments); a[0] = msg;
+        return oToast.apply(this, a);
+      }
+      return oToast.apply(this, arguments);
+    };
+    /* 11) e 15) */
+    if (typeof updateMetroUi === 'function') { var oMetro = updateMetroUi; updateMetroUi = function(){ var r = oMetro.apply(this, arguments); safe(metroText); return r; }; }
+    if (typeof syncDock === 'function') { var oDock = syncDock; syncDock = function(){ var r = oDock.apply(this, arguments); safe(keyText); return r; }; }
+    try { new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+    safe(apply);
+  }
+  function ready(){
+    return typeof renderStageView === 'function' &&
+      typeof updateCloudStatus === 'function' && typeof showToast === 'function' && typeof findSong === 'function' &&
+      typeof appState === 'object' && !!$i('stage-dock') && !!window.__cpUx;
+  }
+  function boot(){
+    if (window.__cpNomes) return;
+    tries++;
+    if (ready()) { safe(install); return; }
+    if (tries < 600) setTimeout(boot, 100);
+  }
+  boot();
+})();
