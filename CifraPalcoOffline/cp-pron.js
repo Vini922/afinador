@@ -321,7 +321,8 @@
     return u;
   }
 
-  var play = { state: 'idle', list: [], i: 0, single: false, song: null, token: 0, dog: 0, eng: null };
+  var play = { state: 'idle', list: [], i: 0, single: false, song: null, token: 0, dog: 0, eng: null,
+    loop: false, rep: 0, gapT: 0, inGap: false, t0: 0, lastN: null, scrollWas: false, keepT: 0 };
 
   function songLines(){
     if (typeof viewState !== 'object') return [];
@@ -354,7 +355,7 @@
   function curLine(){ var it = play.list[play.i]; return it ? it.n : null; }
 
   function halt(){
-    play.token++; clearTimeout(play.dog);
+    play.token++; clearTimeout(play.dog); clearTimeout(play.gapT); play.inGap = false;
     try { if (synth) synth.cancel(); } catch (e) {}
     if (gEl) { try { gEl.pause(); } catch (e) {} }
   }
@@ -373,8 +374,8 @@
     if (!it) { finish(); return; }
     gSet(a, it.t, Number(rate()));
     var started = false;
-    a.onplaying = function(){ if (t !== play.token) return; started = true; mark(it.n); sync(); };
-    a.onended = function(){ if (t !== play.token) return; if (i >= play.list.length - 1) finish(); else gFrom(i + 1); };
+    a.onplaying = function(){ if (t !== play.token) return; if (!started) play.t0 = Date.now(); started = true; mark(it.n); sync(); };
+    a.onended = function(){ if (t !== play.token) return; if (i >= play.list.length - 1) done(); else gFrom(i + 1); };
     a.onerror = function(){ if (t !== play.token) return; gFail(i); };
     clearTimeout(play.dog);
     play.dog = setTimeout(function(){ if (t === play.token && !started && play.state === 'playing') gFail(i); }, 8000);
@@ -401,8 +402,8 @@
     var r = Number(rate()), started = false;
     play.list.slice(i).forEach(function(it, k){
       devSay(it.t, r, {
-        start: function(){ if (t !== play.token) return; started = true; play.i = i + k; mark(it.n); sync(); },
-        end: function(){ if (t !== play.token) return; if (i + k >= play.list.length - 1) finish(); },
+        start: function(){ if (t !== play.token) return; if (!started || k === 0) play.t0 = Date.now(); started = true; play.i = i + k; mark(it.n); sync(); },
+        end: function(){ if (t !== play.token) return; if (i + k >= play.list.length - 1) done(); },
         error: function(e){
           if (t !== play.token) return;
           var er = e && e.error;
@@ -418,17 +419,42 @@
       showToast('A voz não começou. Confira o volume e se o aparelho não está no silencioso, e toque de novo.');
     }, 6000);
   }
+  function scrolling(){ try { return !!(viewState && viewState.isScrolling); } catch (e) { return false; } }
+  function holdScroll(){ if (scrolling() && typeof stopAutoScroll === 'function') { try { stopAutoScroll(); return true; } catch (e) { log(e); } } return false; }
   function listen(){
     var l = songLines();
     if (!l.length) { showToast('Esta letra não tem linhas em inglês para ouvir.'); return; }
-    play.list = l; play.single = false; play.song = viewState.activeSongId;
+    clearTimeout(play.keepT);
+    holdScroll(); play.scrollWas = false;        // a leitura inteira leva a letra junto; a rolagem fica parada
+    play.list = l; play.single = false; play.loop = false; play.rep = 0; play.song = viewState.activeSongId;
     speakFrom(0);
   }
-  function listenLine(n){
+  // ouvir um verso (toque na linha verde ou na traducao); loop = ensaio: repete com uma pausa para cantar junto
+  function listenLine(n, loop){
     var l = songLines().filter(function(it){ return it.n === n; });
     if (!l.length) return;
-    play.list = l; play.single = true; play.song = viewState.activeSongId;
+    clearTimeout(play.keepT);
+    var was = play.state !== 'idle' && play.single ? play.scrollWas : false;
+    play.scrollWas = holdScroll() || was;        // a rolagem para enquanto ouve e volta sozinha no fim
+    play.list = l; play.single = true; play.loop = !!loop; play.rep = 1; play.lastN = n; play.song = viewState.activeSongId;
     speakFrom(0);
+  }
+  // fim do que estava tocando: no ensaio, espera o tempo do verso (sua vez de cantar) e repete
+  function done(){
+    if (!(play.single && play.loop && play.state === 'playing')) { finish(); return; }
+    var t = play.token, dur = play.t0 ? Date.now() - play.t0 : 2500;
+    var gap = Math.max(1500, Math.min(12000, Math.round(dur * 1.1 + 700)));
+    clearTimeout(play.dog);
+    play.inGap = true; sync();
+    play.gapT = setTimeout(function(){
+      if (t !== play.token || !play.loop || play.state !== 'playing') return;
+      play.rep++; speakFrom(0);
+    }, gap);
+  }
+  function backScroll(){
+    var go = play.scrollWas; play.scrollWas = false;
+    if (!go || scrolling()) return;
+    try { if (viewState.currentView === 'stage' && viewState.activeSongId === play.song && typeof startAutoScroll === 'function') startAutoScroll(); } catch (e) { log(e); }
   }
   function pause(){
     if (play.state !== 'playing') return;
@@ -444,7 +470,7 @@
       var t = ++play.token, i = play.i, a = gEl;
       play.state = 'playing';
       a.onplaying = function(){ if (t !== play.token) return; mark(curLine()); sync(); };
-      a.onended = function(){ if (t !== play.token) return; if (i >= play.list.length - 1) finish(); else gFrom(i + 1); };
+      a.onended = function(){ if (t !== play.token) return; if (i >= play.list.length - 1) done(); else gFrom(i + 1); };
       a.onerror = function(){ if (t !== play.token) return; gFail(i); };
       var p; try { p = a.play(); } catch (e) { gFail(i); return; }
       if (p && p.catch) p.catch(function(err){ if (t === play.token && !(err && err.name === 'AbortError')) gFail(i); });
@@ -453,10 +479,25 @@
     speakFrom(play.i);
   }
   function stop(){
+    var single = play.single;
     halt();
-    play.state = 'idle'; play.single = false; mark(null); sync();
+    play.state = 'idle'; play.single = false; play.loop = false; mark(null);
+    clearTimeout(play.keepT); play.keepT = 0;
+    if (single) backScroll(); else play.scrollWas = false;
+    sync();
   }
-  function finish(){ clearTimeout(play.dog); play.state = 'idle'; play.single = false; mark(null); sync(); }
+  function finish(){
+    clearTimeout(play.dog); clearTimeout(play.gapT); play.inGap = false;
+    var single = play.single;
+    play.state = 'idle'; play.single = false; play.loop = false; mark(null);
+    if (single) {                                   // deixa a barrinha alguns segundos para repetir o verso
+      clearTimeout(play.keepT);
+      play.keepT = setTimeout(function(){ play.keepT = 0; sync(); }, 7000);
+      backScroll();
+    }
+    sync();
+  }
+  function quit(){ clearTimeout(play.keepT); play.keepT = 0; stop(); }
 
   /* os botoes de ouvir da traducao (Palavra, Linha, Devagar e o vocabulario) usam a mesma voz */
   var sayTok = 0;
@@ -480,31 +521,61 @@
   }
   window.__cpSayStop = function(){ sayTok++; };
 
-  /* barrinha que aparece enquanto le: pausar / continuar / parar */
-  var bar = null, barTxt = null, barBtn = null, lastState = 'idle';
+  /* barrinha: na leitura inteira pausa/continua; num verso, repete (ensaio) e muda a velocidade */
+  var bar = null, barTxt = null, barBtn = null, barRate = null, lastState = 'idle';
+  var RSHORT = { '0.6': '0,6×', '0.8': '0,8×', '1': '1×' };
+  function nextRate(){ var r = rate(); return r === '1' ? '0.6' : (r === '0.6' ? '0.8' : '1'); }
   function sync(){
     syncBtn();
     if (pop && play.state !== lastState) renderPop();   // so redesenha o painel quando muda o estado (nao a cada verso)
     lastState = play.state;
-    var show = play.state !== 'idle' && !play.single;
+    var keep = play.state === 'idle' && play.keepT && play.lastN != null;
+    var show = play.state !== 'idle' || keep;
     if (!show) { if (bar) bar.style.display = 'none'; return; }
     if (!bar) {
       bar = document.createElement('div'); bar.id = 'cp-pron-bar'; bar.className = 'no-print';
-      bar.innerHTML = '<button type="button" class="tap" data-pa="toggle"></button><span></span><button type="button" class="tap" data-pa="stop" aria-label="Parar">■</button>';
-      barBtn = bar.firstChild; barTxt = bar.children[1];
+      bar.innerHTML = '<button type="button" class="tap" data-pa="main"></button><span></span>' +
+        '<button type="button" class="tap cp-pb-rate" data-pa="rate"></button><button type="button" class="tap" data-pa="stop" aria-label="Parar">■</button>';
+      barBtn = bar.firstChild; barTxt = bar.children[1]; barRate = bar.children[2];
       bar.addEventListener('click', on(function(e){
         var b = e.target && e.target.closest ? e.target.closest('[data-pa]') : null; if (!b) return;
         var a = b.getAttribute('data-pa');
-        if (a === 'stop') stop(); else if (play.state === 'playing') pause(); else resume();
+        if (a === 'stop') { quit(); return; }
+        if (a === 'rate') {
+          sset('cp_pron_rate', nextRate());
+          if (play.state === 'playing' && !play.inGap) speakFrom(play.single ? 0 : play.i); else sync();
+          if (pop) renderPop();
+          return;
+        }
+        if (play.single || keep2()) {                 // repetir: liga/desliga o ensaio do verso
+          if (play.state === 'idle') { if (play.lastN != null) listenLine(play.lastN, true); return; }
+          play.loop = !play.loop;
+          if (!play.loop && play.inGap) { finish(); return; }
+          sync(); return;
+        }
+        if (play.state === 'playing') pause(); else resume();
       }));
       document.body.appendChild(bar);
     }
     var playing = play.state === 'playing';
-    barBtn.textContent = playing ? '❚❚' : '▶';
-    barBtn.setAttribute('aria-label', playing ? 'Pausar' : 'Continuar');
-    barTxt.textContent = (playing ? 'Ouvindo' : 'Pausado') + ' · linha ' + (play.i + 1) + ' de ' + play.list.length;
+    barRate.textContent = RSHORT[rate()] || '1×';
+    barRate.setAttribute('aria-label', 'Velocidade: ' + (RATES[rate()] || 'Normal') + '. Toque para mudar');
+    if (play.single || keep) {
+      barBtn.textContent = '🔁';
+      barBtn.setAttribute('aria-pressed', String(!!play.loop));
+      barBtn.setAttribute('aria-label', play.loop ? 'Parar de repetir o verso' : 'Repetir o verso para ensaiar');
+      barBtn.classList.toggle('cp-pb-on', !!play.loop);
+      barTxt.textContent = keep ? 'Repetir este verso?' :
+        (play.loop ? (play.inGap ? 'Sua vez: cante o verso' : 'Ensaio · ' + play.rep + 'ª vez') : 'Ouvindo o verso');
+    } else {
+      barBtn.classList.remove('cp-pb-on'); barBtn.removeAttribute('aria-pressed');
+      barBtn.textContent = playing ? '❚❚' : '▶';
+      barBtn.setAttribute('aria-label', playing ? 'Pausar' : 'Continuar');
+      barTxt.textContent = (playing ? 'Ouvindo' : 'Pausado') + ' · linha ' + (play.i + 1) + ' de ' + play.list.length;
+    }
     bar.style.display = 'flex';
   }
+  function keep2(){ return play.state === 'idle' && play.keepT && play.lastN != null; }
 
   /* ---------- botao unico "Pronúncia" e seu painel ---------- */
   var btn = null, pop = null, bd = null;
@@ -600,11 +671,78 @@
     setTimeout(function(){ openPop(anchor); }, 20);   // o menu Mais fecha no mesmo toque
   }
   // toque numa linha verde: ouve aquele verso
+  // toque numa linha verde (ou na traducao azul): ouve aquele verso
+  function verseOfTr(el){
+    for (var p = el.previousElementSibling, k = 0; p && k < 6; p = p.previousElementSibling, k++) {
+      if (p.hasAttribute && p.hasAttribute('data-line')) return Number(p.getAttribute('data-line'));
+    }
+    return null;
+  }
   function tapLine(e){
-    var t = e.target && e.target.closest ? e.target.closest('.pron-line[data-pl]') : null;
+    var t = e.target && e.target.closest ? e.target.closest('.pron-line[data-pl],.translation-line') : null;
     if (!t || !t.closest('#stage-cifra-body')) return;
+    var n = t.hasAttribute('data-pl') ? Number(t.getAttribute('data-pl')) : verseOfTr(t);
+    if (n == null || !songLines().some(function(it){ return it.n === n; })) return;
     e.stopPropagation(); e.preventDefault();
-    listenLine(Number(t.getAttribute('data-pl')));
+    listenLine(n, false);
+  }
+
+  /* ---------- ajuda na letra com um toque: tudo / so a pronuncia / so a letra (para o palco) ---------- */
+  var aj = null, ajLbl = null;
+  function trShown(){ try { return !!(appState && appState.showTranslation); } catch (e) { return false; } }
+  function ajModes(){ var m = ['tudo']; if (trShown() && isOn()) m.push('pron'); m.push('letra'); return m; }
+  function ajMode(){ var v = sget('cp_aj'), m = ajModes(); return m.indexOf(v) >= 0 ? v : 'tudo'; }
+  function ajApply(){
+    var v = ajMode(), h = document.documentElement;
+    h.classList.toggle('cp-aj-pron', v === 'pron'); h.classList.toggle('cp-aj-letra', v === 'letra');
+  }
+  function ajLabel(v){
+    if (v === 'letra') return 'Só a letra';
+    if (v === 'pron') return 'Só pronúncia';
+    return trShown() && isOn() ? 'Tudo' : (isOn() ? 'Com pronúncia' : 'Com tradução');
+  }
+  function ajTap(){
+    var m = ajModes(), v = m[(m.indexOf(ajMode()) + 1) % m.length];
+    var a = typeof captureScrollAnchor === 'function' ? captureScrollAnchor() : null;
+    sset('cp_aj', v); ajApply();
+    if (typeof restoreScrollAnchor === 'function') restoreScrollAnchor(a);
+    ajSync();
+    showToast(v === 'letra' ? 'Só a letra e os acordes. Toque de novo para ver a ajuda.'
+      : v === 'pron' ? 'Só a pronúncia embaixo de cada verso, sem a tradução.'
+      : 'Tradução e pronúncia de volta embaixo de cada verso.');
+  }
+  function ajSync(){
+    try {
+      ajApply();
+      if (!aj) return;
+      var dp = $i('dock-play'), vis = false;
+      if (typeof viewState === 'object' && viewState.currentView === 'stage' && (trShown() || isOn()) && dp && dp.offsetParent) {
+        var cs = getComputedStyle(dp), r = dp.getBoundingClientRect();
+        if (cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0) {
+          vis = true;
+          aj.style.right = Math.max(4, Math.round(window.innerWidth - r.right)) + 'px';
+          aj.style.bottom = Math.round(window.innerHeight - r.top + 10) + 'px';
+        }
+      }
+      aj.style.display = vis ? 'flex' : 'none';
+      if (vis) {
+        var v = ajMode();
+        ajLbl.textContent = ajLabel(v);
+        aj.setAttribute('aria-label', 'Ajuda na letra: ' + ajLabel(v) + '. Toque para mudar');
+        aj.classList.toggle('cp-aj-off', v !== 'tudo');
+      }
+    } catch (e) { log(e); }
+  }
+  function ajInstall(){
+    aj = document.createElement('button'); aj.type = 'button'; aj.id = 'cp-aj'; aj.className = 'tap no-print';
+    aj.title = 'Mostrar ou esconder a tradução e a pronúncia na letra';
+    aj.innerHTML = '<small>Na letra</small><b></b>';
+    ajLbl = aj.lastChild;
+    aj.addEventListener('click', on(ajTap));
+    document.body.appendChild(aj);
+    window.addEventListener('resize', on(ajSync));
+    setInterval(ajSync, 700);
+    ajSync();
   }
 
   var CSS = '.pron-line{white-space:pre-wrap;font-size:.86em;line-height:1.3;margin:-.05em 0 .3em;font-style:normal;letter-spacing:.01em}' +
@@ -625,7 +763,16 @@
       'padding:6px 8px;border-radius:999px;background:#14532d;color:#ecfdf5;box-shadow:0 6px 20px rgba(0,0,0,.35);font:600 13px/1.2 system-ui,sans-serif}' +
     '#cp-pron-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#cp-pron-bar button{width:36px;height:36px;flex:0 0 36px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:inherit;font-size:14px;cursor:pointer}' +
-    '@media print{.pron-line{color:#14532d!important}}';
+    '#cp-pron-bar span{flex:1 1 auto;min-width:0}#cp-pron-bar .cp-pb-rate{width:auto;flex:0 0 auto;padding:0 10px;font:700 12px/1 system-ui,sans-serif}' +
+    '#cp-pron-bar .cp-pb-on{background:#22c55e;color:#052e16}' +
+    '#stage-cifra-body .translation-line{cursor:pointer}' +
+    'html.cp-aj-letra #stage-cifra-body .pron-line,html.cp-aj-letra #stage-cifra-body .translation-line,html.cp-aj-pron #stage-cifra-body .translation-line{display:none!important}' +
+    '#cp-aj{position:fixed;z-index:34;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:64px;max-width:96px;padding:6px 10px;' +
+      'border-radius:14px;border:1px solid rgba(56,189,248,.55);background:rgba(15,23,42,.92);color:#e0f2fe;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;line-height:1.1;text-align:center}' +
+    '#cp-aj small{font:600 10px/1.1 system-ui,sans-serif;opacity:.7}#cp-aj b{font:800 12px/1.15 system-ui,sans-serif}' +
+    '#cp-aj.cp-aj-off{border-color:rgba(250,204,21,.7);color:#fde68a}' +
+    'html:not(.dark) #cp-aj{background:rgba(255,255,255,.95);color:#075985}html:not(.dark) #cp-aj.cp-aj-off{color:#92400e}' +
+    '@media print{.pron-line{color:#14532d!important}#cp-aj{display:none!important}}';
 
   function ready(){
     return typeof renderCifraBodyHtml === 'function' && typeof renderStageView === 'function' && typeof sanitizeCifraText === 'function' &&
@@ -634,7 +781,7 @@
   }
   function install(){
     if (window.__cpPron) return;
-    window.__cpPron = '2026.12.15f';
+    window.__cpPron = '2026.12.16a';
     var st = document.createElement('style'); st.id = 'cp-pron-css'; st.textContent = CSS; document.head.appendChild(st);
     var orig = renderCifraBodyHtml;
     renderCifraBodyHtml = function(content, semitones, preferFlat, lyricsOnly, opts){
@@ -657,9 +804,11 @@
           else mark(curLine());
         }
       } catch (e) { log(e); }
+      try { ajSync(); } catch (e) {}
       return r;
     };
     document.addEventListener('click', on(tapLine), true);
+    ajInstall();
     tr.parentNode.insertBefore(btn, tr.nextSibling);
     syncBtn();
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closePop(); }, true);
