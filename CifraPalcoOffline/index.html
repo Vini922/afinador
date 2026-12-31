@@ -9,44 +9,45 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Assado & Música" />
-  <meta name="application-name" content="Assado & Música" />
-  <meta name="theme-color" content="#0F172A" />
+  <meta name="apple-mobile-web-app-title" content="A&M Teste" />
+  <meta name="application-name" content="A&M Teste" />
+  <meta name="theme-color" content="#5B21B6" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>Assado &amp; Música</title>
-  <link rel="icon" type="image/svg+xml" href="am-mark.svg" />
-  <link rel="apple-touch-icon" sizes="180x180" href="am-180.png" />
+  <title>A&amp;M Teste · Assado &amp; Música</title>
+  <link rel="icon" type="image/svg+xml" href="teste-mark.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="teste-180.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <style>
-    html, body { margin: 0; height: 100%; background: #0F172A; overflow: hidden; }
+    html, body { margin: 0; height: 100%; background: #5B21B6; overflow: hidden; }
+    /* Tema do TESTE (roxo): faixa roxa em volta do app para não confundir com o app de sempre. */
     body { color: #E2E8F0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     #app {
       position: fixed; border: 0; background: transparent;
-      top: env(safe-area-inset-top, 0px); left: env(safe-area-inset-left, 0px);
+      top: max(env(safe-area-inset-top, 0px), 4px); left: env(safe-area-inset-left, 0px);
       width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-      height: calc(100% - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      height: calc(100% - max(env(safe-area-inset-top, 0px), 4px) - env(safe-area-inset-bottom, 0px));
     }
     #abrindo {
       position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 14px; background: #0F172A; transition: opacity .35s; z-index: 2; text-align: center; padding: 24px;
+      gap: 14px; background: #1E1B4B; transition: opacity .35s; z-index: 2; text-align: center; padding: 24px;
     }
     #abrindo.some { opacity: 0; pointer-events: none; }
-    #abrindo img { width: 96px; height: 96px; filter: drop-shadow(0 4px 14px rgba(217,119,6,.35)); }
-    #abrindo h1 { margin: 0; font: 800 22px Georgia, "Times New Roman", serif; letter-spacing: .02em; color: #FBBF24; }
-    #abrindo p { margin: 0; color: #94A3B8; font-size: 14px; max-width: 320px; }
+    #abrindo img { width: 96px; height: 96px; filter: drop-shadow(0 4px 14px rgba(124,58,237,.45)); }
+    #abrindo h1 { margin: 0; font: 800 22px Georgia, "Times New Roman", serif; letter-spacing: .02em; color: #C4B5FD; }
+    #abrindo p { margin: 0; color: #A5B4FC; font-size: 14px; max-width: 320px; }
     #abrindo button { display: none; margin-top: 6px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px;
-      background: #F59E0B; color: #0F172A; font-weight: 800; font-size: 15px; }
+      background: #8B5CF6; color: #FFFFFF; font-weight: 800; font-size: 15px; }
     #abrindo.lento button { display: inline-block; }
   </style>
 </head>
 <body>
   <div id="abrindo" role="status" aria-live="polite">
-    <img src="am-mark.svg" alt="" />
-    <h1>Assado &amp; Música</h1>
+    <img src="teste-mark.svg" alt="" />
+    <h1>Assado &amp; Música · Teste</h1>
     <p id="abrindo-msg">Abrindo…</p>
     <button type="button" id="abrindo-de-novo">Tentar de novo</button>
   </div>
-  <iframe id="app" title="Assado & Música"
+  <iframe id="app" title="Assado & Música (teste)"
     allow="microphone; camera; autoplay; fullscreen; screen-wake-lock; clipboard-read; clipboard-write; encrypted-media; picture-in-picture; web-share"
     allowfullscreen></iframe>
   <script>

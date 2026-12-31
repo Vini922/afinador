@@ -1,10 +1,11 @@
 // Service worker da pasta CifraPalcoOffline (atalho do Assado & Música + Afinador)
 // Afinador: tudo em cache primeiro (abre na hora, com ou sem sinal) e atualiza em segundo plano.
 // Atalho (index.html): sempre busca a versão nova na rede; a cópia guardada só serve sem internet.
+// v29 (31/12/2026): tema roxo "A&M Teste" no atalho para não confundir com o app de sempre.
 // v28 (31/12/2026): o Palco Offline deu lugar à página de atalho; o antigo está no Git (commit 26d8224).
 // Prefixo "cpo-": os service workers antigos (afinador-*, palco-*) não apagam este cache.
-const CACHE = 'cpo-v28';
-const FILES = ['./', './index.html', './manifest.webmanifest', './am-180.png', './am-192.png', './am-512.png', './am-mark.svg', './icon-180.png', './icon-192.png', './icon-512.png',
+const CACHE = 'cpo-v29';
+const FILES = ['./', './index.html', './manifest.webmanifest', './am-180.png', './am-192.png', './am-512.png', './am-mark.svg', './teste-180.png', './teste-192.png', './teste-512.png', './teste-mark.svg', './icon-180.png', './icon-192.png', './icon-512.png',
   './afinador-palco.html', './afinador-palco.css', './afinador-palco-mark.svg',
   './afinador.html', './afinador.webmanifest', './brand.css', './afinador-mark.svg', './favicon.svg',
   './logo-32.png', './logo-192.png', './logo-512.png', './apple-touch-icon.png', './pronuncia-en.txt'];

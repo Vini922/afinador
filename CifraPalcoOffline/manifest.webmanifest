@@ -1,15 +1,15 @@
 {
-  "name": "Assado & Música",
-  "short_name": "Assado & Música",
+  "name": "A&M Teste · Assado & Música",
+  "short_name": "A&M Teste",
   "description": "Cifras e repertórios do Assado & Música.",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0F172A",
-  "theme_color": "#0F172A",
+  "background_color": "#1E1B4B",
+  "theme_color": "#5B21B6",
   "lang": "pt-BR",
   "icons": [
-    { "src": "am-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "am-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "am-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "teste-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "teste-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "teste-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
