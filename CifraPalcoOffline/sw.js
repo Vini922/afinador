@@ -1,8 +1,10 @@
-// Service worker da pasta CifraPalcoOffline (Palco Offline + Afinador) · Assado & Música
-// Tudo em cache primeiro (abre na hora, com ou sem sinal) e atualiza em segundo plano.
+// Service worker da pasta CifraPalcoOffline (atalho do Assado & Música + Afinador)
+// Afinador: tudo em cache primeiro (abre na hora, com ou sem sinal) e atualiza em segundo plano.
+// Atalho (index.html): sempre busca a versão nova na rede; a cópia guardada só serve sem internet.
+// v28 (31/12/2026): o Palco Offline deu lugar à página de atalho; o antigo está no Git (commit 26d8224).
 // Prefixo "cpo-": os service workers antigos (afinador-*, palco-*) não apagam este cache.
-const CACHE = 'cpo-v27';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
+const CACHE = 'cpo-v28';
+const FILES = ['./', './index.html', './manifest.webmanifest', './am-180.png', './am-192.png', './am-512.png', './am-mark.svg', './icon-180.png', './icon-192.png', './icon-512.png',
   './afinador-palco.html', './afinador-palco.css', './afinador-palco-mark.svg',
   './afinador.html', './afinador.webmanifest', './brand.css', './afinador-mark.svg', './favicon.svg',
   './logo-32.png', './logo-192.png', './logo-512.png', './apple-touch-icon.png', './pronuncia-en.txt'];
@@ -41,8 +43,14 @@ self.addEventListener('fetch', e => {
   let key = null;
   if (req.mode === 'navigate') {
     const rest = url.pathname.slice(scopePath.length);
-    // Páginas da pasta: o afinador e o afinador do Palco abrem a si mesmos; qualquer outro endereço abre o Palco Offline.
+    // Páginas da pasta: o afinador e o afinador do Palco abrem a si mesmos; qualquer outro endereço abre o atalho.
     key = /^[\w-]+\.html$/.test(rest) && rest !== 'index.html' && FILES.includes('./' + rest) ? './' + rest : './index.html';
+    if (key === './index.html') {
+      // Atalho: rede primeiro, para nunca mostrar a página antiga guardada.
+      e.respondWith(refresh(new Request(key), key).catch(() => null).then(r => r || caches.match(key)).then(r => r ||
+        new Response(OFFLINE, { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })));
+      return;
+    }
   }
   e.respondWith(caches.match(key || req, { ignoreSearch: true }).then(hit => {
     const net = refresh(key ? new Request(key) : req, key).catch(() => null);

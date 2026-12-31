@@ -10,7 +10,7 @@ Funciona offline como app instalado (PWA) no iPhone, iPad e Mac.
 
 Tudo fica na pasta `CifraPalcoOffline/`:
 
-- **Palco Offline** (cifras e repertórios sem internet): https://vini922.github.io/afinador/CifraPalcoOffline/
+- **Atalho do Assado & Música** (teste desde 31/12/2026, no lugar do Palco Offline): https://vini922.github.io/afinador/CifraPalcoOffline/ — página com ícone e nome próprios que abre o app do Google Apps Script por dentro. O Palco Offline antigo está no commit 26d8224.
 - **Afinador**: https://vini922.github.io/afinador/CifraPalcoOffline/afinador.html
 - `afinador-palco.html` é a cópia em ciano que abre dentro do Palco Offline.
 
