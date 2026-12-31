@@ -53,8 +53,9 @@
   <script>
   (function () {
     'use strict';
-    /* Endereço do app no Google (link principal, o mesmo de sempre). */
-    var APP = 'https://script.google.com/macros/s/AKfycbwieVS82JwxULzQb9pxqOXrLu6tYmMlGUyqILKdQ3hwFzKjyNEATbbXe0eH249He6qF1Q/exec';
+    /* Endereço do app no Google: link de TESTE (versão 74, tema roxo), não o principal.
+       Principal: AKfycbwieVS82JwxULzQb9pxqOXrLu6tYmMlGUyqILKdQ3hwFzKjyNEATbbXe0eH249He6qF1Q */
+    var APP = 'https://script.google.com/macros/s/AKfycbycqek-WHUD0xx3jKa3xXr1ZnONgbojbPcYDVdVZVrY15FOPbO5CQ22pSZzGFysQbAIZw/exec';
     /* Parâmetros que o app entende (k = link de dono ou de amigo, tj = Tocar junto).
        Vêm do endereço desta página (?k=… ou #k=…). O k fica guardado neste aparelho,
        para o atalho da Tela de Início abrir com ele mesmo sem repetir no endereço. */
@@ -72,6 +73,7 @@
     try { guardados = JSON.parse(localStorage.getItem(GUARDA) || '{}') || {}; } catch (e) {}
     if (daUrl.k) { try { localStorage.setItem(GUARDA, JSON.stringify({ k: daUrl.k })); } catch (e) {} }
     var params = new URLSearchParams();
+    params.set('tema', 'teste'); /* deixa o app roxo por dentro (TemaTesteFix.gs) */
     var k = daUrl.k || guardados.k;
     if (k) params.set('k', k);
     if (daUrl.tj) params.set('tj', daUrl.tj); /* código do Tocar junto vale só desta vez */
